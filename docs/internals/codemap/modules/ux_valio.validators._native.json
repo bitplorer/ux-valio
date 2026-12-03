@@ -74,7 +74,7 @@
       "signature": "(self, owner: Any, value: Any) -> None"
      },
      "_select": {
-      "doc": "Pair for this row. Compile and apply stay separate.",
+      "doc": "Apply, compile, and kwargs for this row. Compile and apply stay separate.",
       "kind": "function",
       "signature": "(self, native: Any, payload: Any) -> _ClosedPair"
      }
