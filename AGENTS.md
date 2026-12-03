@@ -267,7 +267,16 @@ a parallel folder, not inside the layer they depend on.
   `__set_name__`. Dataclass default is that descriptor; `__set__`
   treats `value is self` as unset. No Field mixin, no outer
   `username_field` twin unless sharing one descriptor across classes.
-  Lookup walks the instance MRO (base first) so a child runs parent hooks.
+  Lookup for get/delete walks the instance MRO (base first) so a child
+  runs parent hooks. Set-phase hangs (`pre_validate`, `post_validate`,
+  `post_set`, `validator`, and their `task_*`) compile to
+  `_closed[owner]`: an MRO-flattened ordered tuple (base first) plus
+  `task_*`. Open buckets stay the source of truth. `_register` and
+  native plan bind/clear call `_recompile_closed`; `__set_name__` may
+  warm-bake. `__set__` looks up `_closed[type(obj)]` and runs that list.
+  A miss is fail-closed when any set-phase hang exists. With no
+  set-phase hang the straight line is unchanged. Assignment does not
+  walk open MRO. No new public hang API. Hangs stay Python.
   A free function on an unbound descriptor still needs `namespace=`
   (the owning class, or its `module.qualname` str);
   on a bound field the owner key is the bound owner.
@@ -309,7 +318,11 @@ a parallel folder, not inside the layer they depend on.
   `&` / `|` return `AllOf` / `AnyOf` from the same module
   (`ValidateProperty.__and__` / `__or__`). Do not reintroduce a compose
   module or `_register_compose_types` lazy cache. `leaves.py` binds `is_instance_of`
-  once via `_register_annotation_checker`. Origin tables `_ORIGIN_CHECKERS`
+  once via `_register_annotation_checker`, and `_validate_typed_dict` once via
+  `_register_typed_dict_checker` (`_validate_typed_dict_fn`). `_validate_type`
+  does not import `leaves` on each call. The fallback import stays in
+  `_run_typed_dict_check` / `_annotation_accepts` because `leaves` imports
+  `base`. Origin tables `_ORIGIN_CHECKERS`
   / `_ORIGIN_GROUPS` live next to `is_instance_of`, not on `TypeValidator`.
   `not_in_choice` skips `None`, same as `in_choice`.
   `in_choice` / `not_in_choice` that are not a ``Container`` TypeError at
@@ -426,7 +439,8 @@ stored-type param is `Validator[T]`; `Property` uses `_StoreT`.
 on the facade — do not fashion-rename them.
 
 New private helpers are verbs that name the action:
-`_register_annotation_checker`, `_reject_store_type_mismatch`,
+`_register_annotation_checker`, `_register_typed_dict_checker`,
+`_run_typed_dict_check`, `_reject_store_type_mismatch`,
 `_reject_store_identity`, `_reject_slots_without_dict`,
 `_require_instance_dict`, `_read_from_instance`, `_drop_from_instance`,
 `_record_error`, `_store_on_instance`, `_match_one_alternative`,
