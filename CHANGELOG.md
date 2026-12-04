@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Host ``_native.py`` drops the unused ``_FamilyDoor.run`` slot.
+  Every closed family stores ``door._run_closed`` on ``_native_run``.
+  ``_select`` returns apply, compile, and kwargs. Closed-plan
+  behaviour is unchanged.
+
 - ``_validate_type`` no longer imports ``_validate_typed_dict`` on every
   call that is not a plain class. ``leaves`` binds the walker once
   (``_validate_typed_dict_fn``); a call that arrives first imports once.
