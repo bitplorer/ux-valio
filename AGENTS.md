@@ -539,3 +539,5 @@ module `_bag_key` / `_owner_key` as a module function / `_resolve_bag_key` /
 `_is_valid_pan` / `_require_phonenumbers` / `_slot_names`,
 or hang origin tables on `TypeValidator`, or a `validation_path.py` /
 `compose.py` module.
+
+Repo map (overview, features, API, risks; stamped with the mapped sha): [.claude/repo-map/](.claude/repo-map/).
