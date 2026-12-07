@@ -27,6 +27,7 @@
    "tests/test_compose_not_inherit.py",
    "tests/test_descriptor_honesty.py",
    "tests/test_descriptor_lifecycle.py",
+   "tests/test_everyday_facades.py",
    "tests/test_falsy_defaults.py",
    "tests/test_hooks_namespace.py",
    "tests/test_named_validate_once.py",

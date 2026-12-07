@@ -104,11 +104,26 @@ def test_email_rejects_overlong_input_before_any_regex(monkeypatch, payload):
         Account(email=payload)
     with pytest.raises(ValueError, match="not a valid email address"):
         (EmailValidator(name="email") & StringValidator()).validate(None, payload)
+    with pytest.raises(ValueError):
+        (EmailValidator(name="email") | StringValidator(max_length=1)).validate(None, payload)
+
+
+def test_email_store_recheck_refuses_a_value_grown_past_the_bound():
+    @dataclass
+    class Account:
+        email: str = EmailValidator()
+
+        @email.post_validate
+        def pad(self, value):
+            return value + "x" * 300
+
+    with pytest.raises(ValueError, match="not a valid email address"):
+        Account(email="user@example.com")
 
 
 def test_email_accepts_the_254_char_rfc_maximum():
     local = "a" * 64
-    domain = ".".join(["b" * 63, "c" * 63, "d" * 59])
+    domain = ".".join(["b" * 63, "c" * 63, "d" * 61])
     at_limit = f"{local}@{domain}"
     assert len(at_limit) == 254
 
