@@ -1,7 +1,8 @@
 {
  "ux_valio.facades.named": {
   "consumers": [
-   "tests/test_product_surface.py"
+   "tests/test_product_surface.py",
+   "tests/test_saas_commerce_facades.py"
   ],
   "doc": "Named identity facades, grouped by where they are used.",
   "exported_as": [],

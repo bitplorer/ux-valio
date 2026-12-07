@@ -44,6 +44,25 @@ def test_hostname_lowercases_and_rejects_url_and_ipv4():
         Tenant(host="127.0.0.1")
 
 
+def test_hostname_length_bound_runs_before_the_regex(monkeypatch):
+    from ux_valio.facades.named import contact
+
+    class _RefuseRegex:
+        def fullmatch(self, value):
+            raise AssertionError("hostname regex ran on input over 253 chars")
+
+    @dataclass
+    class Tenant:
+        host: str = HostnameValidator()
+
+    # 63-char labels: every one is valid, only the total length (255) is not.
+    too_long = ".".join(["a" * 63] * 4)
+    assert len(too_long) == 255
+    monkeypatch.setattr(contact, "_HOST", _RefuseRegex())
+    with pytest.raises(ValueError, match="not a valid hostname"):
+        Tenant(host=too_long)
+
+
 def test_slug_lowercases_rejects_spaces():
     @dataclass
     class Page:
