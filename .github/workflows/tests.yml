@@ -6,8 +6,12 @@ on:
 
 jobs:
   pytest:
-    name: pytest (py3.14)
-    runs-on: ubuntu-latest
+    name: pytest (${{ matrix.os }}, py3.14)
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

@@ -9,6 +9,8 @@ description = "Dataclass field-default validation via descriptors. Greenfield re
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.14"
+# zoneinfo (TimezoneValidator) has no system tz database on Windows.
+dependencies = ['tzdata; sys_platform == "win32"']
 authors = [{ name = "bitplorer" }]
 classifiers = [
     "License :: OSI Approved :: MIT License",
