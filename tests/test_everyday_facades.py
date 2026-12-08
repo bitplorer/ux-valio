@@ -9,13 +9,16 @@ from ux_valio import (
     CAPostalCodeValidator,
     CLABEValidator,
     CUSIPValidator,
+    EmailValidator,
     ISSNValidator,
     LocaleValidator,
     SemVerValidator,
+    StringValidator,
     UKPostcodeValidator,
     UKSortCodeValidator,
     USZipCodeValidator,
 )
+from ux_valio.validators.leaves import PatternValidator
 
 
 def test_us_zip_five_and_plus4():
@@ -77,3 +80,57 @@ def test_locale_and_semver():
         Pref(locale="xx-IN", version="1.2.3")
     with pytest.raises(ValueError):
         Pref(locale="en", version="01.2.3")
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        "a@" + "a" * 100_000 + "!",  # domain labels backtrack at every offset
+        "a" * 100_000 + "!",  # local part rescans to the end at every offset
+    ],
+)
+def test_email_rejects_overlong_input_before_any_regex(monkeypatch, payload):
+    # Deterministic ReDoS lock: the regex is never handed more than 254 chars.
+    def refuse(self, source):
+        raise AssertionError("email regex ran on input over the length bound")
+
+    monkeypatch.setattr(PatternValidator, "_compiled_finder", refuse)
+
+    @dataclass
+    class Account:
+        email: str = EmailValidator()
+
+    with pytest.raises(ValueError, match="not a valid email address"):
+        Account(email=payload)
+    with pytest.raises(ValueError, match="not a valid email address"):
+        (EmailValidator(name="email") & StringValidator()).validate(None, payload)
+    with pytest.raises(ValueError):
+        (EmailValidator(name="email") | StringValidator(max_length=1)).validate(None, payload)
+
+
+def test_email_store_recheck_refuses_a_value_grown_past_the_bound():
+    @dataclass
+    class Account:
+        email: str = EmailValidator()
+
+        @email.post_validate
+        def pad(self, value):
+            return value + "x" * 300
+
+    with pytest.raises(ValueError, match="not a valid email address"):
+        Account(email="user@example.com")
+
+
+def test_email_accepts_the_254_char_rfc_maximum():
+    local = "a" * 64
+    domain = ".".join(["b" * 63, "c" * 63, "d" * 61])
+    at_limit = f"{local}@{domain}"
+    assert len(at_limit) == 254
+
+    @dataclass
+    class Account:
+        email: str = EmailValidator()
+
+    assert Account(email=at_limit).email == at_limit
+    with pytest.raises(ValueError, match="not a valid email address"):
+        Account(email="e" + at_limit)

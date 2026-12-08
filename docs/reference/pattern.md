@@ -14,7 +14,18 @@ facade that fullmatches (email, GSTIN).
 
 `EmailValidator` keeps that engine for its `pattern=` path and then
 requires the whole string to be an addr-spec:
-`"prefix user@example.com suffix"` is rejected.
+`"prefix user@example.com suffix"` is rejected. It also rejects more
+than 254 characters before any regex runs.
+
+`findall` retries the match from every offset, so a pattern with
+nested or overlapping quantifiers can take super-linear time on long
+input. A plain `pattern=` has no length bound. On untrusted input, pair
+it with `max_length=` and prefer patterns without nested quantifiers:
+`StringValidator(pattern=r"[A-Z]{3}-\d{4}", max_length=64)`.
+The path runs `pattern` before `max_length`, so `max_length=` rejects
+the value but does not stop `findall` from scanning it first. To cap
+the regex cost too, reject long values in a `pre_validate` hang, which
+runs before the path.
 
 The host caches that regex on the private pair `_pattern_compiled`
 (`re.Pattern`) and `_pattern_source` (the source it was built from, or

@@ -51,7 +51,8 @@ def test_path_works_on_stdlib_path(tmp_path):
     assert Box(folder=_EMPTY).folder == _EMPTY
     assert Box(folder="").folder == _EMPTY
     assert Box(folder=_DOT).folder == _DOT
-    assert Box(folder=pathlib.PosixPath("/tmp/ux-valio-posix")).folder == pathlib.Path(
+    # The platform's concrete Path (PosixPath / WindowsPath); PosixPath raises on Windows.
+    assert Box(folder=type(pathlib.Path())("/tmp/ux-valio-posix")).folder == pathlib.Path(
         "/tmp/ux-valio-posix"
     )
     child = _ChildPath("/tmp/ux-valio-child")

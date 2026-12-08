@@ -10,6 +10,7 @@
    "tests/test_compose_hooks.py",
    "tests/test_compose_not_inherit.py",
    "tests/test_descriptor_lifecycle.py",
+   "tests/test_everyday_facades.py",
    "tests/test_falsy_defaults.py",
    "tests/test_generics_honesty.py",
    "tests/test_origin_table_and_hooks.py",

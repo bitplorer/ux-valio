@@ -109,7 +109,7 @@ facade. Hang `post_validate` on a port, same as username.
 | `GTINValidator` | 8/12/13/14 digits | GS1 (UPC-A / EAN-8 / GTIN-14) |
 | `ISSNValidator` | 8 chars | mod-11, trailing X |
 | `VINValidator` | 17 chars | ISO 3779 check digit, no I/O/Q |
-| `EmailValidator` | lowercase | addr-spec **fullmatch** |
+| `EmailValidator` | lowercase | addr-spec **fullmatch**; over 254 chars rejected before any regex |
 | `URLValidator` | given string | scheme + netloc |
 | `HostnameValidator` | lowercase FQDN | RFC 1123; not a URL; not IPv4 |
 | `PhoneNumberValidator` | given string | `region=` required; `phonenumbers` extra |
@@ -117,7 +117,7 @@ facade. Hang `post_validate` on a port, same as username.
 | `MACAddressValidator` | 12 hex | 48-bit; colon/hyphen/Cisco ok |
 | `SlugValidator` | lowercase `foo-bar` | does not slugify spaces |
 | `CountryCodeValidator` | 2 letters | ISO 3166-1 alpha-2 |
-| `TimezoneValidator` | IANA key | `zoneinfo.available_timezones()` |
+| `TimezoneValidator` | IANA key | `zoneinfo.available_timezones()`; Windows installs `tzdata` |
 | `ULIDValidator` | 26 chars | Crockford base32 |
 | `LocaleValidator` | `en` / `en-IN` | ISO 639-1 + 3166-1 |
 | `SemVerValidator` | `MAJOR.MINOR.PATCH` | SemVer 2 |

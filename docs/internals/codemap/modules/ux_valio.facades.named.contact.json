@@ -8,6 +8,7 @@
    "examples/storefront.py",
    "tests/test_collect_all.py",
    "tests/test_descriptor_lifecycle.py",
+   "tests/test_everyday_facades.py",
    "tests/test_named_validate_once.py",
    "tests/test_origin_table_and_hooks.py",
    "tests/test_phone_number.py",
@@ -89,6 +90,11 @@
       "signature": "(self, instance: Any, value: Any) -> Any"
      },
      "_validate_named_facade": {
+      "doc": "",
+      "kind": "function",
+      "signature": "(self, instance: Any=None, value: Any=None) -> None"
+     },
+     "validate": {
       "doc": "",
       "kind": "function",
       "signature": "(self, instance: Any=None, value: Any=None) -> None"

@@ -28,6 +28,9 @@ _EMAIL_PATTERN = Pattern(
     r'\\[\x01-\x09\x0b\x0c\x0e-\x7f])+)\])',
     alias="local@example.com",
 )
+# RFC 5321 path limit. The pattern scans every offset (findall) and is
+# super-linear in length, so the bound runs before any regex sees the value.
+_EMAIL_MAX_LENGTH = 254
 
 
 class EmailValidator(StringValidator):
@@ -40,6 +43,7 @@ class EmailValidator(StringValidator):
     ``PatternValidator`` findall still exists for ``pattern=`` on other
     fields; this facade's extra is fullmatch so a substring address is
     rejected. Stores stripped lowercase (login uniqueness). No MX lookup.
+    More than 254 characters is rejected before any regex runs.
     """
 
     def __init__(self, pattern: Any = _EMAIL_PATTERN, **kwargs: Any) -> None:
@@ -50,10 +54,16 @@ class EmailValidator(StringValidator):
             value = value.strip().lower()
         return super()._pre_validate(instance, value)
 
+    def validate(self, instance: Any = None, value: Any = None) -> None:
+        # Set path, AllOf / AnyOf members and direct calls all enter here.
+        if isinstance(value, str) and len(value) > _EMAIL_MAX_LENGTH:
+            raise ValueError(f"{self.name} is not a valid email address")
+        super().validate(instance, value)
+
     def _validate_named_facade(self, instance: Any = None, value: Any = None) -> None:
         if value is None:
             return
-        if not isinstance(value, str):
+        if not isinstance(value, str) or len(value) > _EMAIL_MAX_LENGTH:
             raise ValueError(f"{self.name} is not a valid email address")
         pattern = self.pattern
         source = pattern.pattern if isinstance(pattern, PatternType) else pattern

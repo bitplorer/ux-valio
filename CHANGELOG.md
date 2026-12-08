@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- ``EmailValidator`` rejects a value over 254 characters (RFC 5321)
+  before any regex runs. The default pattern is super-linear under
+  ``findall`` (about 0.5 s at 2,000 chars), so an unbounded field was a
+  CPU DoS. The check is in ``validate`` (set path, ``AllOf`` / ``AnyOf``
+  members, direct calls) and in the identity extra.
+
+- ``tzdata`` is a dependency on Windows (``sys_platform == "win32"``).
+  ``zoneinfo`` has no system database there, so ``TimezoneValidator``
+  rejected every key.
+
+- CI runs on ubuntu, windows and macos. ``.gitattributes`` pins LF.
+
 - Host ``_native.py`` drops the unused ``_FamilyDoor.run`` slot.
   Every closed family stores ``door._run_closed`` on ``_native_run``.
   ``_select`` returns apply, compile, and kwargs. Closed-plan

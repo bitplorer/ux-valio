@@ -331,6 +331,8 @@ a parallel folder, not inside the layer they depend on.
   (``expect a sized value``), not the raw ``object of type 'int' has no len()``.
   `EmailValidator` identity fullmatch uses the same compiled pattern as
   the findall path (``PatternValidator._compiled_finder``).
+  `EmailValidator.validate` rejects more than 254 characters before the
+  inherited path (that findall is super-linear); keep it ahead of the path.
   Host regex cache is the pair ``_pattern_source`` (source string or
   unset sentinel) and ``_pattern_compiled`` (cached ``re.Pattern``) on
   both ``Validator`` and ``PatternValidator``. That cache is unrelated
