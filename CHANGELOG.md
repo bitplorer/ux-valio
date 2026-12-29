@@ -16,6 +16,11 @@
   more job builds ``native/`` and runs the whole suite with it. Pushes run
   CI on main only; a pull request runs it once per commit.
 
+- ``field.errors`` holds only errors that were not raised (``debug=False``
+  and background tasks): the last 20, without tracebacks. Before, it kept
+  every error of every instance, and the values in its traceback, until
+  the next accepted value.
+
 - Host ``_native.py`` drops the unused ``_FamilyDoor.run`` slot.
   Every closed family stores ``door._run_closed`` on ``_native_run``.
   ``_select`` returns apply, compile, and kwargs. Closed-plan
