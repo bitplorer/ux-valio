@@ -58,7 +58,7 @@ class GSTINValidator(StringValidator):
         if not type(self)._is_valid_gstin(value):
             raise ValueError(f"{self.name} is not a valid GSTIN")
 
-_HSN = re.compile(r"(?:\d{4}|\d{6}|\d{8})")
+_HSN = re.compile(r"(?:[0-9]{4}|[0-9]{6}|[0-9]{8})")
 
 
 class HSNCodeValidator(StringValidator):

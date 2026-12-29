@@ -7,7 +7,8 @@
    "tests/test_everyday_facades.py",
    "tests/test_identity_facades.py",
    "tests/test_named_validate_once.py",
-   "tests/test_saas_commerce_facades.py"
+   "tests/test_saas_commerce_facades.py",
+   "tests/test_strict_values.py"
   ],
   "doc": "Goods identity (ISBN/ISSN/EAN/GTIN/VIN). Parallel to finance/india.",
   "exported_as": [

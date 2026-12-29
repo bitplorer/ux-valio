@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 import urllib.parse
+from collections.abc import Collection
 from typing import Any
 
 from ux_valio.facades.typed import StringValidator
@@ -130,29 +131,53 @@ class PhoneNumberValidator(StringValidator):
         if not phonenumbers.is_valid_number_for_region(parsed, self.region):
             raise ValueError(f"{self.name} is not a valid {self.region} phone number")
 
+_NOT_IN_URL = re.compile(r'[ "<>\\^`{|}]')
+
+
 class URLValidator(StringValidator):
-    """URL identity: scheme + netloc (stdlib ``urlparse``).
+    """URL identity: scheme + host (stdlib ``urlparse``).
 
     Usage::
 
         site: str = URLValidator()
+        repo: str = URLValidator(schemes=("https", "ssh"))
 
     ``https://example.com/path`` is accepted; ``example.com`` (no scheme)
-    is rejected. Stores the given string (not rewritten). No DNS lookup.
+    is rejected. Only ``http`` and ``https`` unless ``schemes=`` says
+    otherwise. Spaces, control and invisible characters and
+    ``" < > \\ ^ ` { | }`` are rejected. Stores the given string (not
+    rewritten). No DNS lookup.
     """
+
+    def __init__(self, schemes: Collection[str] = ("http", "https"), **kwargs: Any) -> None:
+        if isinstance(schemes, str):
+            raise TypeError("schemes expected a collection of names, got one str")
+        self.schemes = frozenset(scheme.lower() for scheme in schemes)
+        super().__init__(**kwargs)
+
+    def _is_valid_url(self, value: str) -> bool:
+        if not value.isprintable() or _NOT_IN_URL.search(value) is not None:
+            return False
+        try:
+            parsed = urllib.parse.urlparse(value)
+            parsed.port  # raises for a bad port
+        except ValueError:
+            return False
+        return parsed.scheme in self.schemes and bool(parsed.hostname)
 
     def _validate_named_facade(self, instance: Any = None, value: Any = None) -> None:
         if value is None:
             return
         if not isinstance(value, str):
             raise ValueError(f"{self.name} is not a valid URL")
-        parsed = urllib.parse.urlparse(value)
-        if not parsed.scheme or not parsed.netloc:
+        if not self._is_valid_url(value):
             raise ValueError(f"{self.name} is not a valid URL")
 
 _LABEL = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
 _HOST = re.compile(rf"{_LABEL}(?:\.{_LABEL})*")
-_DOTTED_QUAD = re.compile(r"(?:\d{1,3}\.){3}\d{1,3}")
+# A host that ends in a number is an IPv4 address to browsers and libc,
+# also when it is short, one number or hex.
+_ENDS_IN_NUMBER = re.compile(r"(?:.*\.)?(?:[0-9]+|0x[0-9a-f]*)")
 
 
 class HostnameValidator(StringValidator):
@@ -163,14 +188,14 @@ class HostnameValidator(StringValidator):
         host: str = HostnameValidator()
 
     ``API.Example.COM.`` → ``api.example.com``. IDN goes to punycode.
-    Dotted-quad IPv4 is rejected (use ``IPv4Validator``). No DNS lookup.
+    IPv4 is rejected in every spelling (use ``IPv4Validator``). No DNS lookup.
     """
 
     @staticmethod
     def _is_valid_hostname(value: Any) -> bool:
         if not isinstance(value, str) or not (1 <= len(value) <= 253):
             return False
-        if _DOTTED_QUAD.fullmatch(value) is not None:
+        if _ENDS_IN_NUMBER.fullmatch(value) is not None:
             return False
         return _HOST.fullmatch(value) is not None
 

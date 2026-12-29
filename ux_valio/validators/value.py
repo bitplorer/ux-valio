@@ -6,7 +6,13 @@ from __future__ import annotations
 from typing import Any
 
 from ux_valio.validators.base import ValidateProperty
-from ux_valio.validators.bounds import read_bound, reject_exclusive, reject_inverted, specified
+from ux_valio.validators.bounds import (
+    read_bound,
+    reject_exclusive,
+    reject_inverted,
+    reject_not_finite,
+    specified,
+)
 
 
 class MinValueValidator(ValidateProperty):
@@ -28,6 +34,8 @@ class MinValueValidator(ValidateProperty):
             return
         min_value = read_bound(self, "min_value")
         gt = read_bound(self, "gt")
+        if min_value is not None or gt is not None:
+            reject_not_finite(self, value)
         # Pass when value >= min_value. Miss when value < min_value.
         if min_value is not None and value < min_value:
             raise ValueError(
@@ -62,6 +70,8 @@ class MaxValueValidator(ValidateProperty):
             return
         max_value = read_bound(self, "max_value")
         lt = read_bound(self, "lt")
+        if max_value is not None or lt is not None:
+            reject_not_finite(self, value)
         # Pass when value <= max_value. Miss when value > max_value.
         if max_value is not None and value > max_value:
             raise ValueError(
@@ -85,7 +95,8 @@ class ValueValidator(ValidateProperty):
     ``value > gt`` and misses when ``value <= gt``. ``max_value`` passes
     when ``value <= max`` and misses when ``value > max``. ``lt`` passes
     when ``value < lt`` and misses when ``value >= lt``. ``value`` / ``eq``
-    pass on equality and miss on ``!=`` (NaN never equals).
+    pass on equality and miss on ``!=``. With any bound, NaN and infinity
+    miss.
     """
 
     def __init__(
@@ -145,8 +156,11 @@ class ValueValidator(ValidateProperty):
 
     def _validate_eq_value(self, instance: Any, value: Any) -> None:
         of_value = read_bound(self, "value")
-        # Pass when value == bound. Miss when value != bound (NaN never equals).
-        if of_value is not None and value is not None and value != of_value:
+        if of_value is None or value is None:
+            return
+        reject_not_finite(self, value)
+        # Pass when value == bound. Miss when value != bound.
+        if value != of_value:
             raise ValueError(
                 f"{self.name} expect the value {of_value}, got {value} as value instead"
             )

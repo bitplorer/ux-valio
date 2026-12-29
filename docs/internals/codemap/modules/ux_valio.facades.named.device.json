@@ -4,7 +4,8 @@
    "examples/vendor.py",
    "tests/test_identity_facades.py",
    "tests/test_imei.py",
-   "tests/test_origin_table_and_hooks.py"
+   "tests/test_origin_table_and_hooks.py",
+   "tests/test_strict_values.py"
   ],
   "doc": "Hardware identity (IMEI, MAC). Parallel to catalog.",
   "exported_as": [

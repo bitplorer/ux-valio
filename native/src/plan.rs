@@ -30,7 +30,6 @@ pub(crate) enum FailKind {
     /// Host `lt` (exclusive). Pass when `value < bound`; miss when `value >= bound`.
     LessThan = 4,
     /// Host `eq`/`value`. Pass when `value == bound`; miss when `value != bound`.
-    /// IEEE NaN never equals.
     Equal = 5,
     /// Host `min_length`: count was less than the inclusive bound.
     /// String: codepoints. Bytes: `len(bytes)`.
@@ -49,6 +48,8 @@ pub(crate) enum FailKind {
     /// of the compiled kind (`ipv4` / `ipv6` / `ip`). Host formats the
     /// KEEP `ValueError`.
     NotIp = 10,
+    /// Any Float bound: the value was NaN or infinite.
+    NotFinite = 11,
 }
 
 /// One compiled family. The variant's payload is the only check list

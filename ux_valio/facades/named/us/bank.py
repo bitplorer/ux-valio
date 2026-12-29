@@ -28,7 +28,7 @@ class ABARoutingValidator(StringValidator):
 
     @staticmethod
     def _is_valid_aba(value: Any) -> bool:
-        if not isinstance(value, str) or len(value) != 9 or not value.isdigit():
+        if not isinstance(value, str) or len(value) != 9 or not (value.isascii() and value.isdigit()):
             return False
         total = sum(int(char) * weight for char, weight in zip(value, _WEIGHTS))
         return total % 10 == 0

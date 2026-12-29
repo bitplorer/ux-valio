@@ -16,6 +16,7 @@
    "tests/test_real_world_use.py",
    "tests/test_saas_commerce_facades.py",
    "tests/test_sealed_hangs.py",
+   "tests/test_strict_values.py",
    "tests/test_typed_dict_schema.py",
    "tests/test_typed_facades.py",
    "tests/test_validator_compose.py"
@@ -46,6 +47,7 @@
    "module_level": {
     "stdlib": [
      "__future__",
+     "collections.abc",
      "re",
      "typing",
      "urllib.parse"
@@ -167,9 +169,19 @@
     "bases": [
      "StringValidator"
     ],
-    "doc": "URL identity: scheme + netloc (stdlib ``urlparse``).",
+    "doc": "URL identity: scheme + host (stdlib ``urlparse``).",
     "kind": "class",
     "methods": {
+     "__init__": {
+      "doc": "",
+      "kind": "function",
+      "signature": "(self, schemes: Collection[str]=('http', 'https'), **kwargs: Any) -> None"
+     },
+     "_is_valid_url": {
+      "doc": "",
+      "kind": "function",
+      "signature": "(self, value: str) -> bool"
+     },
      "_validate_named_facade": {
       "doc": "",
       "kind": "function",

@@ -50,7 +50,7 @@ class ISBNValidator(StringValidator):
 
     @staticmethod
     def _is_valid_isbn(value: Any) -> bool:
-        if not isinstance(value, str):
+        if not isinstance(value, str) or not value.isascii():
             return False
         return ISBNValidator._isbn10_ok(value) or ISBNValidator._isbn13_ok(value)
 
@@ -79,7 +79,7 @@ class EANValidator(StringValidator):
 
     @staticmethod
     def _is_valid_ean(value: Any) -> bool:
-        if not isinstance(value, str) or len(value) != 13 or not value.isdigit():
+        if not isinstance(value, str) or len(value) != 13 or not (value.isascii() and value.isdigit()):
             return False
         total = sum(
             int(char) * (1 if index % 2 == 0 else 3)
@@ -114,7 +114,7 @@ class GTINValidator(StringValidator):
 
     @staticmethod
     def _is_valid_gtin(value: Any) -> bool:
-        if not isinstance(value, str) or len(value) not in _LEN or not value.isdigit():
+        if not isinstance(value, str) or len(value) not in _LEN or not (value.isascii() and value.isdigit()):
             return False
         total = 0
         for index, char in enumerate(reversed(value[:-1]), start=1):

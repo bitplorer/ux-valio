@@ -127,70 +127,22 @@ _FLOAT_BOUND_CASES = (
     ),
 )
 
-_FLOAT_NAN_INF_CASES = (
-    pytest.param(
-        {"min_value": 0.0},
-        ((NAN, None), (INF, None), (NEG_INF, "minimum value of 0.0")),
-        id="min_nan_inf",
-    ),
-    pytest.param(
-        {"max_value": 10.0},
-        ((NAN, None), (INF, "maximum value of 10.0"), (NEG_INF, None)),
-        id="max_nan_inf",
-    ),
-    pytest.param(
-        {"gt": 0.0},
-        ((NAN, None), (INF, None), (NEG_INF, "greater than 0.0")),
-        id="gt_nan_inf",
-    ),
-    pytest.param(
-        {"lt": 10.0},
-        ((NAN, None), (INF, "less than 10.0"), (NEG_INF, None)),
-        id="lt_nan_inf",
-    ),
-    pytest.param(
-        {"eq": 7.0},
-        (
-            (NAN, "expect the value 7.0"),
-            (INF, "expect the value 7.0"),
-            (NEG_INF, "expect the value 7.0"),
-        ),
-        id="eq_nan_inf",
-    ),
-    pytest.param(
-        {"min_value": 0.0, "max_value": 10.0},
-        (
-            (NAN, None),
-            (INF, "maximum value of 10.0"),
-            (NEG_INF, "minimum value of 0.0"),
-        ),
-        id="range_nan_inf",
-    ),
-    pytest.param(
-        {"min_value": NAN},
-        ((NAN, None), (NEG_INF, None), (INF, None), (0.0, None)),
-        id="min_bound_nan",
-    ),
-    pytest.param(
-        {"max_value": NAN},
-        ((NAN, None), (NEG_INF, None), (INF, None), (0.0, None)),
-        id="max_bound_nan",
-    ),
-    pytest.param(
-        {"eq": NAN},
-        ((NAN, "expect the value nan"), (0.0, "expect the value nan"), (INF, "expect the value nan")),
-        id="eq_bound_nan",
-    ),
-    pytest.param(
-        {"min_value": INF},
-        ((NAN, None), (INF, None), (0.0, "minimum value of inf"), (NEG_INF, "minimum value of inf")),
-        id="min_bound_inf",
-    ),
-    pytest.param(
-        {"max_value": NEG_INF},
-        ((NAN, None), (NEG_INF, None), (0.0, "maximum value of -inf"), (INF, "maximum value of -inf")),
-        id="max_bound_neg_inf",
-    ),
+_NOT_FINITE = tuple((value, "finite number") for value in (NAN, INF, NEG_INF))
+_FLOAT_NAN_INF_CASES = tuple(
+    pytest.param(kwargs, (*_NOT_FINITE, *more), id=f"nan_inf_{'_'.join(kwargs)}_{next(iter(kwargs.values()))}")
+    for kwargs, more in (
+        ({"min_value": 0.0}, ()),
+        ({"max_value": 10.0}, ()),
+        ({"gt": 0.0}, ()),
+        ({"lt": 10.0}, ()),
+        ({"eq": 7.0}, ()),
+        ({"min_value": 0.0, "max_value": 10.0}, ()),
+        ({"min_value": NAN}, ((0.0, None),)),
+        ({"max_value": NAN}, ((0.0, None),)),
+        ({"eq": NAN}, ((0.0, "expect the value nan"),)),
+        ({"min_value": INF}, ((0.0, "minimum value of inf"),)),
+        ({"max_value": NEG_INF}, ((0.0, "maximum value of -inf"),)),
+    )
 )
 
 _FLOAT_TYPE_SAMPLES = ("x", None, True, False, 1, object(), 2**70)
@@ -210,7 +162,7 @@ def test_float_min_value_works_on_stdlib_path():
 
 @pytest.mark.parametrize("kwargs,samples", (*_FLOAT_BOUND_CASES, *_FLOAT_NAN_INF_CASES))
 def test_float_bound_door_a_wording_on_host(kwargs, samples):
-    """Door A lock: IEEE compare. NaN unordered on min/max/gt/lt; eq uses !=."""
+    """Door A lock: IEEE compare. With any bound NaN and infinity miss."""
     field = _force_host(FloatValidator(debug=True, name="n", **kwargs))
     for value, fragment in samples:
         got = _assign(field, value)
