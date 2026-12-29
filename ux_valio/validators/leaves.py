@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import copy
+import functools
 import re
 import types
 import typing
@@ -64,31 +65,42 @@ class _PeelFailType:
 _PeelFail = _PeelFailType()
 
 
-def _check_annotated(value: Any, args: tuple[Any, ...]) -> bool:
-    return bool(args) and is_instance_of(value, args[0])
+def _check_annotated(value: Any, args: tuple[Any, ...], seen: Any) -> bool:
+    return bool(args) and is_instance_of(value, args[0], seen)
 
 
-def _check_union(value: Any, args: tuple[Any, ...]) -> bool:
-    return True if not args else any(is_instance_of(value, arg) for arg in args)
+def _check_union(value: Any, args: tuple[Any, ...], seen: Any) -> bool:
+    """``seen`` has the answers of this check, so nested unions ask each question once.
+
+    It holds the value and the members too: an id is only unique while they live.
+    """
+    if not args:
+        return True
+    if not isinstance(value, Collection) or isinstance(value, (str, bytes)):
+        return any(is_instance_of(value, arg, seen) for arg in args)
+    key = (id(value), *map(id, args))
+    if key not in seen:
+        seen[key] = (any(is_instance_of(value, arg, seen) for arg in args), value, args)
+    return seen[key][0]
 
 
-def _check_none(value: Any, args: tuple[Any, ...]) -> bool:
+def _check_none(value: Any, args: tuple[Any, ...], seen: Any) -> bool:
     return value is None
 
 
-def _check_literal(value: Any, args: tuple[Any, ...]) -> bool:
+def _check_literal(value: Any, args: tuple[Any, ...], seen: Any) -> bool:
     return value in args
 
 
-def _check_callable(value: Any, args: tuple[Any, ...]) -> bool:
+def _check_callable(value: Any, args: tuple[Any, ...], seen: Any) -> bool:
     return _isinstance_closed(value, AbcCallable)
 
 
 def _exact_type(typ: type, matcher: Any):
     """``isinstance(value, typ)`` then the same-shape matcher."""
 
-    def check(value: Any, args: tuple[Any, ...]) -> bool:
-        return isinstance(value, typ) and matcher(value, args)
+    def check(value: Any, args: tuple[Any, ...], seen: Any) -> bool:
+        return isinstance(value, typ) and matcher(value, args, seen)
 
     return check
 
@@ -100,30 +112,30 @@ def _isinstance_closed(value: Any, target: Any) -> bool:
         return False
 
 
-def _elements_match(value: Any, args: tuple[Any, ...]) -> bool:
+def _elements_match(value: Any, args: tuple[Any, ...], seen: Any) -> bool:
     if not args:
         return True
-    return all(is_instance_of(item, args[0]) for item in value)
+    return all(is_instance_of(item, args[0], seen) for item in value)
 
 
-def _mapping_match(value: Any, args: tuple[Any, ...]) -> bool:
+def _mapping_match(value: Any, args: tuple[Any, ...], seen: Any) -> bool:
     if not args:
         return True
     if len(args) != 2:
         return False
     key_annotation, value_annotation = args
     return all(
-        is_instance_of(key, key_annotation) and is_instance_of(item, value_annotation)
+        is_instance_of(key, key_annotation, seen) and is_instance_of(item, value_annotation, seen)
         for key, item in value.items()
     )
 
 
-def _tuple_match(value: Any, args: tuple[Any, ...]) -> bool:
+def _tuple_match(value: Any, args: tuple[Any, ...], seen: Any) -> bool:
     if len(args) == 2 and args[1] is Ellipsis:
-        return all(is_instance_of(item, args[0]) for item in value)
+        return all(is_instance_of(item, args[0], seen) for item in value)
     if len(value) != len(args):
         return False
-    return all(is_instance_of(item, arg) for item, arg in zip(value, args, strict=True))
+    return all(is_instance_of(item, arg, seen) for item, arg in zip(value, args, strict=True))
 
 
 # Type-door tables live next to ``is_instance_of``, not on ``TypeValidator``.
@@ -149,7 +161,7 @@ _ORIGIN_GROUPS = (
 )
 
 
-def is_instance_of(value: Any, annotation: Any) -> bool:
+def is_instance_of(value: Any, annotation: Any, seen: Any = None) -> bool:
     """Value vs annotation at set. Twin of ``is_subclass_of`` (bind)."""
     if annotation is None or annotation is Any:
         return True
@@ -157,31 +169,33 @@ def is_instance_of(value: Any, annotation: Any) -> bool:
     if peeled is _PeelFail:
         return False
     if peeled is not annotation:
-        return is_instance_of(value, peeled)
+        return is_instance_of(value, peeled, seen)
     # Concrete classes (int, str, Enum) skip origin tables.
     if isinstance(annotation, type) and get_origin(annotation) is None:
         if is_typeddict(annotation):
-            return _typed_dict_match(value, annotation)
+            return _typed_dict_match(value, annotation, {} if seen is None else seen)
         return _isinstance_closed(value, annotation)
     if isinstance(annotation, str):
         return False
+    if seen is None:
+        seen = {}
     if isinstance(annotation, TypeVar):
         if annotation.__constraints__:
-            return any(is_instance_of(value, arg) for arg in annotation.__constraints__)
+            return _check_union(value, annotation.__constraints__, seen)
         if annotation.__bound__ is not None:
-            return is_instance_of(value, annotation.__bound__)
+            return is_instance_of(value, annotation.__bound__, seen)
         return False
     origin = get_origin(annotation)
     args = get_args(annotation)
     checker = _ORIGIN_CHECKERS.get(origin)
     if checker is not None:
-        return checker(value, args)
+        return checker(value, args, seen)
     for group, matcher in _ORIGIN_GROUPS:
         if origin in group:
-            return isinstance(value, origin) and matcher(value, args)
+            return isinstance(value, origin) and matcher(value, args, seen)
     target = origin if origin is not None else annotation
     if is_typeddict(target):
-        return _typed_dict_match(value, target)
+        return _typed_dict_match(value, target, seen)
     return _isinstance_closed(value, target)
 
 
@@ -210,7 +224,13 @@ def _annotated_store_type(annotation: Any) -> Any:
     return _unwrap_field_annotation(annotation)[0]
 
 
-def _typed_dict_match(value: Any, annotation: Any) -> bool:
+@functools.lru_cache(maxsize=1024)
+def _read_hints(schema: Any) -> dict[str, Any]:
+    """The keys of a TypedDict, resolved once. A failure is not kept."""
+    return get_type_hints(schema, include_extras=True)
+
+
+def _typed_dict_match(value: Any, annotation: Any, seen: Any) -> bool:
     """Mapping vs TypedDict using the metaclass keys, not a second parser.
 
     ``__required_keys__`` is what ``total=`` / ``Required`` / ``NotRequired``
@@ -220,7 +240,7 @@ def _typed_dict_match(value: Any, annotation: Any) -> bool:
     if not isinstance(value, Mapping) or isinstance(value, (str, bytes)):
         return False
     try:
-        hints = get_type_hints(annotation, include_extras=True)
+        hints = _read_hints(annotation)
     except Exception:
         return False
     required = getattr(annotation, "__required_keys__", frozenset(hints))
@@ -232,7 +252,7 @@ def _typed_dict_match(value: Any, annotation: Any) -> bool:
     closed = getattr(annotation, "__closed__", None)
     if extra:
         if extra_items is not None and extra_items is not type(None):
-            if not all(is_instance_of(value[key], extra_items) for key in extra):
+            if not all(is_instance_of(value[key], extra_items, seen) for key in extra):
                 return False
         elif closed is False:
             pass
@@ -241,7 +261,7 @@ def _typed_dict_match(value: Any, annotation: Any) -> bool:
     for key, field_ann in hints.items():
         if key not in value:
             continue
-        if not is_instance_of(value[key], _annotated_store_type(field_ann)):
+        if not is_instance_of(value[key], _annotated_store_type(field_ann), seen):
             return False
     return True
 
@@ -274,6 +294,9 @@ class _KeyRules:
     def __init__(self, collect: bool) -> None:
         self.collect = collect
         self.written: list[tuple[Any, Any, Any]] = []
+        # Union member or error by value and place, so that a nested union is
+        # searched once. Holds the value and members, which keeps the ids unique.
+        self.found: dict[Any, tuple[Any, Any, Any, Any]] = {}
 
     def visit(
         self, value: Any, annotation: Any, label: Any, mapping: Any = None, place: Any = None, attr: Any = None
@@ -322,7 +345,7 @@ class _KeyRules:
         parts: list[tuple[Any, Any, Any]]  # key, annotation, class-body default
         if is_typeddict(origin) and isinstance(value, Mapping):
             mapping = value
-            hints = get_type_hints(origin, include_extras=True)
+            hints = _read_hints(origin)
             parts = [(k, hint, _read_key_validator(origin, k)) for k, hint in hints.items() if k in value]
         elif all(isinstance(arg, type) and not is_typeddict(arg) and not get_origin(arg) for arg in args):
             return  # ``list[int]``: nothing to run
@@ -348,20 +371,29 @@ class _KeyRules:
 
     def _visit_union(self, value: Any, args: Any, label: Any, mapping: Any, place: Any) -> None:
         """One member whose type and rules accept the value is enough."""
+        key = (id(value), label, *map(id, args))
         first: Exception | None = None
-        for arg in args:
+        members = args
+        if key in self.found:
+            _, _, member, first = self.found[key]
+            if first is not None:
+                raise first
+            members = (member,)
+        for arg in members:
             if not is_instance_of(value, arg):
                 continue
             mark = len(self.written)
             try:
                 self.visit(value, arg, label, mapping, place)
+                self.found[key] = (value, args, arg, None)
                 return
             except Exception as err:
                 first = first or err
                 while len(self.written) > mark:
-                    container, key, old = self.written.pop()
-                    container[key] = old
+                    container, slot, old = self.written.pop()
+                    container[slot] = old
         if first is not None:
+            self.found[key] = (value, args, None, first)
             raise first
 
 

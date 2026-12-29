@@ -5,6 +5,7 @@
    "docs/how-to/logging.md",
    "docs/reference/pattern.md",
    "tests/test_bound_honesty.py",
+   "tests/test_check_once.py",
    "tests/test_choice_honesty.py",
    "tests/test_collect_all.py",
    "tests/test_compose_hooks.py",
@@ -54,6 +55,7 @@
      "__future__",
      "collections.abc",
      "copy",
+     "functools",
      "re",
      "types",
      "typing",
@@ -308,37 +310,37 @@
     "doc": "",
     "kind": "function",
     "public": false,
-    "signature": "(value: Any, args: tuple[Any, ...]) -> bool"
+    "signature": "(value: Any, args: tuple[Any, ...], seen: Any) -> bool"
    },
    "_check_callable": {
     "doc": "",
     "kind": "function",
     "public": false,
-    "signature": "(value: Any, args: tuple[Any, ...]) -> bool"
+    "signature": "(value: Any, args: tuple[Any, ...], seen: Any) -> bool"
    },
    "_check_literal": {
     "doc": "",
     "kind": "function",
     "public": false,
-    "signature": "(value: Any, args: tuple[Any, ...]) -> bool"
+    "signature": "(value: Any, args: tuple[Any, ...], seen: Any) -> bool"
    },
    "_check_none": {
     "doc": "",
     "kind": "function",
     "public": false,
-    "signature": "(value: Any, args: tuple[Any, ...]) -> bool"
+    "signature": "(value: Any, args: tuple[Any, ...], seen: Any) -> bool"
    },
    "_check_union": {
-    "doc": "",
+    "doc": "``seen`` has the answers of this check, so nested unions ask each question once.",
     "kind": "function",
     "public": false,
-    "signature": "(value: Any, args: tuple[Any, ...]) -> bool"
+    "signature": "(value: Any, args: tuple[Any, ...], seen: Any) -> bool"
    },
    "_elements_match": {
     "doc": "",
     "kind": "function",
     "public": false,
-    "signature": "(value: Any, args: tuple[Any, ...]) -> bool"
+    "signature": "(value: Any, args: tuple[Any, ...], seen: Any) -> bool"
    },
    "_exact_type": {
     "doc": "``isinstance(value, typ)`` then the same-shape matcher.",
@@ -356,13 +358,22 @@
     "doc": "",
     "kind": "function",
     "public": false,
-    "signature": "(value: Any, args: tuple[Any, ...]) -> bool"
+    "signature": "(value: Any, args: tuple[Any, ...], seen: Any) -> bool"
    },
    "_peel_annotation": {
     "doc": "",
     "kind": "function",
     "public": false,
     "signature": "(annotation: Any) -> Any"
+   },
+   "_read_hints": {
+    "decorators": [
+     "functools.lru_cache(maxsize=1024)"
+    ],
+    "doc": "The keys of a TypedDict, resolved once. A failure is not kept.",
+    "kind": "function",
+    "public": false,
+    "signature": "(schema: Any) -> dict[str, Any]"
    },
    "_read_key_validator": {
     "doc": "The class-body default of ``key``, from this TypedDict or a parent.",
@@ -374,13 +385,13 @@
     "doc": "",
     "kind": "function",
     "public": false,
-    "signature": "(value: Any, args: tuple[Any, ...]) -> bool"
+    "signature": "(value: Any, args: tuple[Any, ...], seen: Any) -> bool"
    },
    "_typed_dict_match": {
     "doc": "Mapping vs TypedDict using the metaclass keys, not a second parser.",
     "kind": "function",
     "public": false,
-    "signature": "(value: Any, annotation: Any) -> bool"
+    "signature": "(value: Any, annotation: Any, seen: Any) -> bool"
    },
    "_unwrap_field_annotation": {
     "doc": "Peel ``Annotated`` and TypedDict qualifiers. Keep validator extras.",
@@ -398,7 +409,7 @@
     "doc": "Value vs annotation at set. Twin of ``is_subclass_of`` (bind).",
     "kind": "function",
     "public": true,
-    "signature": "(value: Any, annotation: Any) -> bool"
+    "signature": "(value: Any, annotation: Any, seen: Any=None) -> bool"
    }
   }
  }
