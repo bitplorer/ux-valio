@@ -12,7 +12,9 @@
   ``zoneinfo`` has no system database there, so ``TimezoneValidator``
   rejected every key.
 
-- CI runs on ubuntu, windows and macos. ``.gitattributes`` pins LF.
+- CI runs on ubuntu, windows and macos. ``.gitattributes`` pins LF. One
+  more job builds ``native/`` and runs the whole suite with it. Pushes run
+  CI on main only; a pull request runs it once per commit.
 
 - Host ``_native.py`` drops the unused ``_FamilyDoor.run`` slot.
   Every closed family stores ``door._run_closed`` on ``_native_run``.
