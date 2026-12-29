@@ -147,6 +147,9 @@ class URLValidator(StringValidator):
     otherwise. Spaces, control and invisible characters and
     ``" < > \\ ^ ` { | }`` are rejected. Stores the given string (not
     rewritten). No DNS lookup.
+
+    This checks the form only. It does not make a URL safe for the server
+    to fetch: the host may be private.
     """
 
     def __init__(self, schemes: Collection[str] = ("http", "https"), **kwargs: Any) -> None:

@@ -86,6 +86,7 @@ if TYPE_CHECKING:
 from ux_valio.errors import ValidationErrors
 
 _UNSET = object()
+_KEPT_ERRORS = 20
 _StoreT = TypeVar("_StoreT")
 
 
@@ -436,16 +437,21 @@ class Property(Generic[_StoreT]):
             sink(message)
 
     def _record_error(self, err: BaseException) -> None:
-        if isinstance(err, ValidationErrors):
-            self.errors.extend(err.errors)
-        else:
-            self.errors.append(err)
+        """Keep an error nobody gets raised. The field is shared by all instances.
+
+        The traceback goes, because its frames hold the refused values.
+        """
+        for item in err.errors if isinstance(err, ValidationErrors) else [err]:
+            item.__traceback__ = item.__cause__ = item.__context__ = None
+            self.errors.append(item)
+        del self.errors[:-_KEPT_ERRORS]
         self._emit_log("error", str(err))
 
     def _swallow_or_raise(self, err: BaseException) -> None:
-        self._record_error(err)
         if self.debug:
+            self._emit_log("error", str(err))
             raise err
+        self._record_error(err)
 
     def __set_name__(self, owner: type, name: str) -> None:
         try:

@@ -12,6 +12,13 @@
   ``zoneinfo`` has no system database there, so ``TimezoneValidator``
   rejected every key.
 
+- Validators on TypedDict keys run wherever the type holds the TypedDict:
+  unions and ``| None``, lists, tuples, dict values and child TypedDicts.
+  Before, only a plain TypedDict was walked. ``Annotated``
+  validators inside the type of a key run too. Errors name the whole place
+  (``x.members.0.role``). A check no longer changes the name of the shared
+  validator.
+
 - CI runs on ubuntu, windows and macos. ``.gitattributes`` pins LF. One
   more job builds ``native/`` and runs the whole suite with it. Pushes run
   CI on main only; a pull request runs it once per commit.
@@ -23,6 +30,11 @@
   not belong in a URL. ``HostnameValidator`` refuses every spelling of an
   IPv4 address. An IPv6 zone has only letters, digits and ``._~-``.
   Digits of IDs are ASCII only.
+
+- ``field.errors`` holds only errors that were not raised (``debug=False``
+  and background tasks): the last 20, without tracebacks. Before, it kept
+  every error of every instance, and the values in its traceback, until
+  the next accepted value.
 
 - Host ``_native.py`` drops the unused ``_FamilyDoor.run`` slot.
   Every closed family stores ``door._run_closed`` on ``_native_run``.

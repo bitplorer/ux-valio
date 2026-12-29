@@ -110,7 +110,7 @@ facade. Hang `post_validate` on a port, same as username.
 | `ISSNValidator` | 8 chars | mod-11, trailing X |
 | `VINValidator` | 17 chars | ISO 3779 check digit, no I/O/Q |
 | `EmailValidator` | lowercase | addr-spec **fullmatch**; over 254 chars rejected before any regex |
-| `URLValidator` | given string | `http` / `https` + host; other schemes with `schemes=`; no spaces, control characters or `" < > \ ^ { }` |
+| `URLValidator` | given string | `http` / `https` + host; other schemes with `schemes=`; no spaces, control characters or ``" < > \ ^ ` { \| }``; form only, no guard for URLs the server fetches |
 | `HostnameValidator` | lowercase FQDN | RFC 1123; not a URL; not IPv4 in any spelling |
 | `PhoneNumberValidator` | given string | `region=` required; `phonenumbers` extra |
 | `IMEIValidator` | 15 digits | Luhn |
