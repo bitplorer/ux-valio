@@ -311,6 +311,7 @@ a parallel folder, not inside the layer they depend on.
   ``Annotated[T, SomeValidator()]`` or field-default assignment
   (`name: str = StringValidator()`) on a TypedDict key; hang
   ``@name.pre_validate`` / ``@name.validator`` in that class body (``self`` is the mapping).
+  ``_KeyRules`` runs them in every nested, union, list, tuple and dict-value TypedDict.
   No Schema / Field / BaseModel twin. Omitted ``NotRequired``
   keys skip extras. ``ReadOnly`` peels like the other qualifiers.
   Callable
