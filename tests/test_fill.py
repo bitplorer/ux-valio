@@ -4,7 +4,7 @@
 import datetime
 import decimal
 from dataclasses import dataclass, field
-from typing import Annotated, Protocol, TypedDict, runtime_checkable
+from typing import Annotated, NewType, Protocol, TypedDict, runtime_checkable
 
 import pytest
 
@@ -17,7 +17,9 @@ from ux_valio import (
     FormErrors,
     IBANValidator,
     IntegerValidator,
+    SlugValidator,
     StringValidator,
+    URLValidator,
     Validator,
     fill,
     is_form,
@@ -173,6 +175,57 @@ def test_a_long_text_never_meets_the_pattern():
             read_fields(form)
 
 
+class Row(TypedDict):
+    code: Annotated[str, StringValidator(pattern="^a+$")]
+
+
+class Bodied(TypedDict):
+    code: str = StringValidator(pattern="^a+$")
+
+
+class Child(Bodied):
+    more: str
+
+
+class Saving(TypedDict):
+    code: str = StringValidator()
+
+    @code.post_set
+    def save(self, value): ...
+
+
+type Code = Annotated[str, StringValidator(pattern="^a+$")]
+type Alias = Row
+type Boxed[T] = list[T]
+Named = NewType("Named", Row)
+
+
+class ByAlias(TypedDict):
+    code: Code
+
+
+@pytest.mark.parametrize("annotation", [
+    Row, Bodied, Child, ByAlias, Alias, Named, Boxed[Row], list[Alias], dict[str, Row] | None, tuple[Row, ...], Saving,
+])
+def test_the_rules_inside_a_type_count_too(annotation):
+    form = dataclass(type("One", (), {"__annotations__": {"x": annotation}, "x": Validator()}))
+    with pytest.raises(TypeError, match="post_set" if annotation is Saving else "pattern without max_length"):
+        read_fields(form)
+
+
+@pytest.mark.parametrize("field_", [URLValidator(pattern="^zz+$"), SlugValidator(pattern="^zz+$")])
+def test_a_named_text_with_a_pattern_needs_a_bound_too(field_):
+    form = dataclass(type("One", (), {"__annotations__": {"x": str}, "x": field_}))
+    with pytest.raises(TypeError, match="pattern without max_length"):
+        read_fields(form)
+
+
+def test_none_is_found_behind_an_alias():
+    type Nick = str | None
+    form = dataclass(type("One", (), {"__annotations__": {"x": Nick}, "x": Validator()}))
+    assert fill(form, {}).x is None and fill(form, {"x": ""}).x is None
+
+
 def test_a_box_that_must_be_checked():
     @dataclass
     class Terms:
@@ -215,6 +268,7 @@ def test_a_hook_that_reads_a_later_field_is_in_the_log(caplog):
     (StringValidator(length=6), "Enter exactly 6 characters."),
     (StringValidator(pattern="^a$", max_length=9), "This value is not valid."),
     (StringValidator(in_choice=("a", "b")), "Choose one of the options."),
+    (StringValidator(value="hunter2"), "This value is not valid."),
     (IBANValidator(), "This value is not valid."),
     (EmailValidator() & StringValidator(max_length=20), "Enter an e-mail address like name@example.com. Enter at most 20 characters."),
 ])

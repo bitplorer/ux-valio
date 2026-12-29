@@ -13,11 +13,12 @@ import logging
 import traceback
 from dataclasses import fields, is_dataclass
 from functools import lru_cache
-from typing import Any, Mapping, TypeVar, get_args, get_type_hints, is_typeddict
+from typing import Any, Mapping, TypeVar, get_args, get_origin, get_type_hints, is_typeddict
 
 from ux_valio.errors import ValidationErrors
 from ux_valio.validators.base import AllOf, ValidateProperty, _annotation_accepts
 from ux_valio.validators.facade import Validator
+from ux_valio.validators.leaves import _peel_annotation, _read_key_validator
 
 T = TypeVar("T")
 
@@ -92,11 +93,12 @@ def _read_fields(form: type) -> dict[str, Any]:
         field, where = f.default, f"{form.__qualname__}.{f.name}"
         if not f.init or not isinstance(field, ValidateProperty):
             raise TypeError(f"{where} has no validator, so a value from outside would not be checked")
-        if field.debug is False:
+        rules = _read_rules(field) + _read_type_rules(f.type, [])
+        if any(rule.debug is False for rule in rules):
             raise TypeError(f"{where} has debug=False, which hides a refused value")
-        if _has_effects(field):
+        if any(map(_has_effects, rules)):
             raise TypeError(f"{where} has a post_set or task_ hook; save after fill(), not in the form")
-        if _has_unbound_pattern(field) or _type_has_unbound_pattern(f.type):
+        if any(map(_has_unbound_pattern, rules)):
             raise TypeError(f"{where} has a pattern without max_length; some patterns take minutes on a long text")
         types[f.name] = f.type
     return types
@@ -124,7 +126,7 @@ def fill(form: type[T], values: Mapping[str, Any]) -> T:
         name, annotation = f.name, f.type
         field: Any = f.default
         value = values.get(name)
-        optional = annotation in (Any, None) or type(None) in get_args(annotation)
+        optional = annotation is None or _annotation_accepts(annotation, None)
         if value == "" and optional:
             value = None
         if value is None and not optional and field.default is None and field.default_factory is None:
@@ -181,31 +183,37 @@ def _log_hook(where: str, err: BaseException) -> None:
     )
 
 
-def _has_unbound_pattern(field: Any) -> bool:
-    if any(map(_has_unbound_pattern, getattr(field, "validators", ()))):
-        return True
-    bounds = (getattr(field, name, None) for name in ("length", "max_length"))
-    # A named text (e-mail) knows its own longest value.
-    return getattr(field, "pattern", None) is not None and not _is_named(field) and all(b is None for b in bounds)
+def _read_rules(field: Any) -> list[Any]:
+    """The validator, and those that it is composed of."""
+    return [field] + [rule for item in getattr(field, "validators", ()) for rule in _read_rules(item)]
 
 
-def _type_has_unbound_pattern(annotation: Any, seen: tuple[Any, ...] = ()) -> bool:
-    """The same for the keys of a TypedDict, at any depth."""
+def _read_type_rules(annotation: Any, seen: list[Any]) -> list[Any]:
+    """Every validator inside a type: in ``Annotated``, and on the keys of a TypedDict."""
     if annotation in seen:  # a TypedDict may hold itself
-        return False
-    seen += (annotation,)
-    inner = list(getattr(annotation, "__metadata__", ())) + list(get_args(annotation))
-    if is_typeddict(annotation):
-        inner += get_type_hints(annotation, include_extras=True).values()
-    return any(_has_unbound_pattern(i) if isinstance(i, ValidateProperty) else _type_has_unbound_pattern(i, seen) for i in inner)
+        return []
+    seen.append(annotation)
+    origin = get_origin(annotation) or annotation
+    inner = [_peel_annotation(annotation), _peel_annotation(origin), *get_args(annotation)]
+    inner += getattr(annotation, "__metadata__", ())
+    if isinstance(annotation, TypeVar):
+        inner += (*annotation.__constraints__, annotation.__bound__)
+    if is_typeddict(origin):
+        hints = get_type_hints(origin, include_extras=True)
+        inner += [*hints.values(), *(_read_key_validator(origin, key) for key in hints)]
+    found = []
+    for item in inner:
+        found += _read_rules(item) if isinstance(item, ValidateProperty) else _read_type_rules(item, seen)
+    return found
 
 
-def _has_effects(field: Any) -> bool:
-    return (
-        any(field._processors["post_set"].values())
-        or any(any(phase.values()) for phase in field._tasks.values())
-        or any(map(_has_effects, getattr(field, "validators", ())))
-    )
+def _has_unbound_pattern(rule: Any) -> bool:
+    bounds = (getattr(rule, name, None) for name in ("length", "max_length", "_own_max_length"))
+    return getattr(rule, "pattern", None) is not None and all(bound is None for bound in bounds)
+
+
+def _has_effects(rule: Any) -> bool:
+    return any(rule._processors["post_set"].values()) or any(any(phase.values()) for phase in rule._tasks.values())
 
 
 def _read_message(field: Any) -> str:
@@ -224,7 +232,8 @@ def _describe(field: Any) -> str:
         return " ".join(dict.fromkeys(told))
     if getattr(field, "in_choice", None) is not None:
         return "Choose one of the options."
-    if getattr(field, "pattern", None) is not None or getattr(field, "not_in_choice", None) is not None:
+    # ``value`` may be a code that only some know.
+    if any(getattr(field, name, None) is not None for name in ("pattern", "not_in_choice", "value")):
         return NOT_VALID
     words = _NOUNS.get(field.annotation)
     # A named text (IBAN, host name) has a check of its own, which has no words here.
@@ -238,7 +247,7 @@ def _describe(field: Any) -> str:
         parts.append(f"{low} or later" if isinstance(low, datetime.date) else f"{low} or more")
     elif high is not None:
         parts.append(f"{high} or earlier" if isinstance(high, datetime.date) else f"{high} or less")
-    for name, text in (("gt", "more than"), ("lt", "less than"), ("value", "exactly"), ("multiple_of", "in steps of")):
+    for name, text in (("gt", "more than"), ("lt", "less than"), ("multiple_of", "in steps of")):
         if (bound := getattr(field, name, None)) is not None:
             parts.append(f"{text} {bound}")
     short, long = getattr(field, "min_length", None), getattr(field, "max_length", None)

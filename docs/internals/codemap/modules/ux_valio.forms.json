@@ -44,7 +44,8 @@
    "module_level": [
     "ux_valio.errors",
     "ux_valio.validators.base",
-    "ux_valio.validators.facade"
+    "ux_valio.validators.facade",
+    "ux_valio.validators.leaves"
    ],
    "type_checking": []
   },
@@ -96,13 +97,13 @@
     "doc": "",
     "kind": "function",
     "public": false,
-    "signature": "(field: Any) -> bool"
+    "signature": "(rule: Any) -> bool"
    },
    "_has_unbound_pattern": {
     "doc": "",
     "kind": "function",
     "public": false,
-    "signature": "(field: Any) -> bool"
+    "signature": "(rule: Any) -> bool"
    },
    "_is_named": {
     "doc": "",
@@ -131,17 +132,23 @@
     "public": false,
     "signature": "(field: Any) -> str"
    },
+   "_read_rules": {
+    "doc": "The validator, and those that it is composed of.",
+    "kind": "function",
+    "public": false,
+    "signature": "(field: Any) -> list[Any]"
+   },
+   "_read_type_rules": {
+    "doc": "Every validator inside a type: in ``Annotated``, and on the keys of a TypedDict.",
+    "kind": "function",
+    "public": false,
+    "signature": "(annotation: Any, seen: list[Any]) -> list[Any]"
+   },
    "_tell": {
     "doc": "The sentence for a refused value. ``None``: the hook needs a field that was refused.",
     "kind": "function",
     "public": false,
     "signature": "(where: str, field: Any, value: Any, err: Exception, filled: Any, unread: set[str]) -> str | None"
-   },
-   "_type_has_unbound_pattern": {
-    "doc": "The same for the keys of a TypedDict, at any depth.",
-    "kind": "function",
-    "public": false,
-    "signature": "(annotation: Any, seen: tuple[Any, ...]=()) -> bool"
    },
    "fill": {
     "doc": "Build ``form`` from ``values``, or raise ``FormErrors`` with every refused field.",

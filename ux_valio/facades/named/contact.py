@@ -48,6 +48,7 @@ class EmailValidator(StringValidator):
     """
 
     message = "Enter an e-mail address like name@example.com."
+    _own_max_length = _EMAIL_MAX_LENGTH  # ``read_fields`` asks whether the pattern is bound
 
     def __init__(self, pattern: Any = _EMAIL_PATTERN, **kwargs: Any) -> None:
         super().__init__(pattern=pattern, **kwargs)

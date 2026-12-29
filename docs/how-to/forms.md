@@ -70,9 +70,10 @@ contain the values.
 - `__post_init__` runs last. The text of its `FieldError` is `err.message`.
 - A nested object is a [TypedDict](typed-dict.md) field. An error inside
   it is told at the whole field.
-- A `pattern` needs a `max_length` or `length`: some patterns take minutes on
-  a long text. A longer text is refused before the pattern runs.
+- A `pattern` needs a `max_length` or `length` on the same validator: some
+  patterns take minutes on a long text. A longer text is refused before the pattern runs.
 - `fill` only checks. A form with a `post_set` or `task_*` hook, with
-  `debug=False`, or with a field without a validator is a `TypeError`.
+  `debug=False`, or with a field without a validator is a `TypeError`. This
+  counts for the keys of a TypedDict too.
   `read_fields(Joining)` raises the same and returns the types by name.
   A form that saves is a [workflow](workflows.md): construct it.
