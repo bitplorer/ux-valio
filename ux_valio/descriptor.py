@@ -77,7 +77,6 @@ from __future__ import annotations
 
 import logging
 import types
-from collections import deque
 from dataclasses import dataclass, fields
 from typing import TYPE_CHECKING, Any, ForwardRef, Generic, TypeVar, Union, get_args, get_origin, overload
 
@@ -397,7 +396,7 @@ class Property(Generic[_StoreT]):
         self.logger = _opts.logger.value
         self.collect_all = _opts.collect_all.value
         self._opts = _opts
-        self.errors: deque[BaseException] = deque(maxlen=_KEPT_ERRORS)
+        self.errors: list[BaseException] = []
         self.annotation = getattr(self, "annotation", None)
         self._owner: type | None = None
 
@@ -445,6 +444,7 @@ class Property(Generic[_StoreT]):
         for item in err.errors if isinstance(err, ValidationErrors) else [err]:
             item.__traceback__ = item.__cause__ = item.__context__ = None
             self.errors.append(item)
+        del self.errors[:-_KEPT_ERRORS]
         self._emit_log("error", str(err))
 
     def _swallow_or_raise(self, err: BaseException) -> None:

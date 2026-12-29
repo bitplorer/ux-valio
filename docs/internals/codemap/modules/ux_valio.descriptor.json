@@ -28,7 +28,6 @@
    "module_level": {
     "stdlib": [
      "__future__",
-     "collections",
      "dataclasses",
      "logging",
      "types",
