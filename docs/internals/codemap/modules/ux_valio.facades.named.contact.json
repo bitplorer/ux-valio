@@ -1,6 +1,7 @@
 {
  "ux_valio.facades.named.contact": {
   "consumers": [
+   "docs/how-to/forms.md",
    "docs/how-to/typed-dict.md",
    "examples/invite.py",
    "examples/kyc.py",
@@ -9,6 +10,7 @@
    "tests/test_collect_all.py",
    "tests/test_descriptor_lifecycle.py",
    "tests/test_everyday_facades.py",
+   "tests/test_fill.py",
    "tests/test_named_validate_once.py",
    "tests/test_origin_table_and_hooks.py",
    "tests/test_phone_number.py",
@@ -19,7 +21,8 @@
    "tests/test_strict_values.py",
    "tests/test_typed_dict_schema.py",
    "tests/test_typed_facades.py",
-   "tests/test_validator_compose.py"
+   "tests/test_validator_compose.py",
+   "tests/typing/form_fill.py"
   ],
   "doc": "How to reach (email, phone, URL, hostname). Parallel to portal.",
   "exported_as": [

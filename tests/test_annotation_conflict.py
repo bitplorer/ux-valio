@@ -129,11 +129,19 @@ def test_boolean_vs_int_is_a_conflict_not_quiet_owner_win():
             n: int = BooleanValidator(debug=True)
 
 
-def test_optional_int_conflicts_with_integer_validator():
+def test_optional_owner_agrees_unless_the_value_is_required():
+    @dataclass
+    class Maybe:
+        n: int | None = IntegerValidator(min_value=1)
+
+    assert (Maybe().n, Maybe(n=2).n) == (None, 2)
+    for bad in ("2", 0):
+        with pytest.raises((TypeError, ValueError)):
+            Maybe(n=bad)
     with pytest.raises(TypeError, match="did not match"):
         @dataclass
-        class Maybe:
-            n: int | None = IntegerValidator(debug=True)
+        class Both:
+            n: int | None = IntegerValidator(required=True)
 
 
 def test_union_owner_conflicts_with_integer_validator():

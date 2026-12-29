@@ -43,6 +43,7 @@ plus their extra (`region=`, `expire_*`, `path_exists=` — see
 |---|---|---|
 | `name` | from `__set_name__` | field name in error messages |
 | `doc` | `None` | your help string on the descriptor |
+| `message` | `None` | what `fill` tells a visitor: a text or a callable ([forms](../how-to/forms.md)) |
 | `default` | unset | used when assigned `None`; falsy `0`/`False`/`""` stay |
 | `default_factory` | unset | zero-arg callable per None assignment; `not a Field twin` |
 | `required` | `False` | `None` rejected when True |

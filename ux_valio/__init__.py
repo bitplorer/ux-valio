@@ -8,6 +8,7 @@ belong at the call site or on ``validator``.
 
 from ux_valio.descriptor import Property
 from ux_valio.errors import ValidationErrors
+from ux_valio.forms import FormErrors, fill, is_form, read_fields
 from ux_valio.validators.async_bridge import wait_tasks
 from ux_valio.facades import (
     AadhaarCardValidator,
@@ -150,7 +151,9 @@ __all__ = [
     "EndsWith",
     "EnumValidator",
     "ExpiryValidator",
+    "fill",
     "FloatValidator",
+    "FormErrors",
     "FSSAIValidator",
     "GSTINValidator",
     "GTINValidator",
@@ -170,6 +173,7 @@ __all__ = [
     "IPAddressValidator",
     "IPv4Validator",
     "IPv6Validator",
+    "is_form",
     "ISBNValidator",
     "ISINValidator",
     "ISSNValidator",
@@ -198,6 +202,7 @@ __all__ = [
     "PhoneNumberValidator",
     "PinCodeValidator",
     "Property",
+    "read_fields",
     "ReassignValidator",
     "RequiredValidator",
     "SemVerValidator",

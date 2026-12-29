@@ -60,6 +60,7 @@ then `mkdocs serve`).
 | [Tutorial](docs/tutorial.md) | first field, hang, compose |
 | [Hang API](docs/how-to/hang.md) | `pre_validate` / `task_*` / `wait_tasks` |
 | [Field logging](docs/how-to/logging.md) | `logger=True` → `module.qualname.field` |
+| [Fill a form](docs/how-to/forms.md) | outside values, all errors by field |
 | [Workflows](docs/how-to/workflows.md) | one file per real-world case |
 | [Typing](docs/how-to/typing.md) | `Validator[T]`, mypy plugin |
 | [Validator kwargs](docs/reference/validator.md) | `doc`, `default`, `default_factory`, `reassign`, … |

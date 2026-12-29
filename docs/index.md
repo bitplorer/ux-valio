@@ -31,6 +31,7 @@ facade you want.
 | Transform, uniqueness, persist, background | [Hang hooks](how-to/hang.md) |
 | Combine length + required + pattern | [Compose](how-to/compose.md) |
 | Schema without BaseModel | [TypedDict schema](how-to/typed-dict.md) |
+| Check a form that a visitor sent | [Fill a form](how-to/forms.md) |
 | Copy a production workflow | [Workflows](how-to/workflows.md) |
 | Log one field (`logger=True`) | [Field-level logging](how-to/logging.md) |
 | Keep mypy/Pylance quiet | [Typing](how-to/typing.md) |

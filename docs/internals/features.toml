@@ -46,6 +46,14 @@ tests = [
 docs = ["docs/reference/validator.md", "docs/how-to/compose.md"]
 
 [[feature]]
+id = "fill-form"
+purpose = "fill: build a dataclass from outside values; every refused field is told in a sentence for a visitor."
+modules = ["ux_valio.forms"]
+symbols = ["ux_valio.forms:fill", "ux_valio.forms:FormErrors", "ux_valio.forms:read_fields", "ux_valio.forms:is_form"]
+tests = ["tests/test_fill.py", "tests/typing/form_fill.py"]
+docs = ["docs/how-to/forms.md"]
+
+[[feature]]
 id = "concern-leaves"
 purpose = "Single-concern validators (type, required, pattern, reassign, multiple, choice, length, value bounds) that compose instead of multiple-inheriting."
 modules = [
