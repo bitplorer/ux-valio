@@ -1,7 +1,8 @@
 {
  "ux_valio.facades.named.us.kyc": {
   "consumers": [
-   "tests/test_onboarding_kyc.py"
+   "tests/test_onboarding_kyc.py",
+   "tests/test_strict_values.py"
   ],
   "doc": "US person / business KYC (SSN, ITIN, EIN).",
   "exported_as": [
