@@ -131,7 +131,7 @@
       "signature": "(self, obj: Any) -> Any"
      },
      "_record_error": {
-      "doc": "",
+      "doc": "Keep an error nobody gets raised. The field is shared by all instances.",
       "kind": "function",
       "signature": "(self, err: BaseException) -> None"
      },
