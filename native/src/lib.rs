@@ -26,8 +26,8 @@
 //! `min_value` passes when `value >= bound` (miss `<`); `gt` passes
 //! when `value > bound` (miss `<=`, exclusive); `max_value` passes when
 //! `value <= bound` (miss `>`); `lt` passes when `value < bound` (miss
-//! `>=`, exclusive); `eq` passes when equal (miss `!=`; NaN never
-//! equals). Length units (`MinLength` /
+//! `>=`, exclusive); `eq` passes when equal (miss `!=`).
+//! With any Float bound NaN and infinity miss. Length units (`MinLength` /
 //! `MaxLength` / `Length`) are shared: String count is Unicode scalar
 //! values (`chars().count()`), matching host `len(str)`; Bytes count is
 //! `len()` of the extracted `&[u8]`, matching host `len(bytes)`.
@@ -338,7 +338,7 @@ mod ux_valio_native {
     /// Closed Float bound plan. Omitted kwargs stay off the unit list.
     ///
     /// Same host kwarg names as `compile_integer`. `f64` extract is the
-    /// Float door (`NaN` / `±inf` are values, not a second policy).
+    /// Float door.
     #[pyfunction]
     #[pyo3(signature = (min_value=None, max_value=None, gt=None, lt=None, eq=None))]
     fn compile_float(
@@ -423,11 +423,8 @@ mod ux_valio_native {
     /// Closed Float type door is this `f64` extract. A Python value that
     /// cannot extract as `f64` raises at this FFI boundary (`OverflowError`
     /// or extract TypeError); host falls through to `ValueValidator`.
-    /// Bound units run after extract. IEEE compare (Door A): NaN is
-    /// unordered, so every fail-when compare (`<`, `>`, `<=`, `>=`) is
-    /// false and min/max/gt/lt pass; `eq` uses `!=` so NaN never
-    /// matches. `gt` still misses on `<=` and `lt` on `>=` for ordered
-    /// values. Releases the GIL (`Python::detach`).
+    /// NaN and infinity are `FailKind::NotFinite` before the bound units
+    /// run. `gt` misses on `<=` and `lt` on `>=`. Releases the GIL (`Python::detach`).
     #[pyfunction]
     fn apply_float(
         py: Python<'_>,
@@ -449,6 +446,9 @@ mod ux_valio_native {
             | Plan::Ip(_)
             | Plan::Path => return Err(unexpected_family("apply_float")),
         };
+        if !value.is_finite() {
+            return Ok(Some(FailKind::NotFinite));
+        }
         Ok(py.detach(move || apply_bound_units(&units, value).err()))
     }
 

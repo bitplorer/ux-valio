@@ -3,8 +3,8 @@
 //! The host stores the given ``str``. ``IPv4Address`` / ``IPv6Address`` /
 //! ``ip_address`` are the stdlib parsers, not the stored type. This walk
 //! matches those parsers for a ``str`` only (no ``int`` / ``bytes``
-//! coerce). A slash is rejected. IPv6 scope-id (``%zone``) is accepted
-//! the same way ``IPv6Address`` accepts it.
+//! coerce). A slash is rejected. An IPv6 scope-id (``%zone``) has only
+//! ASCII letters, digits and ``._~-``, as on the host.
 
 use crate::plan::{FailKind, IpKind};
 
@@ -73,13 +73,18 @@ fn split_scope(text: &str) -> Option<&str> {
     match text.split_once('%') {
         None => Some(text),
         Some((addr, scope)) => {
-            if scope.is_empty() || scope.as_bytes().contains(&b'%') {
+            if scope.is_empty() || !scope.bytes().all(scope_byte_ok) {
                 None
             } else {
                 Some(addr)
             }
         }
     }
+}
+
+/// The host's `_IP_ZONE`.
+fn scope_byte_ok(byte: u8) -> bool {
+    byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'~' | b'-')
 }
 
 fn hextet_ok(part: &str) -> bool {
@@ -190,6 +195,7 @@ mod tests {
         assert!(ok(IpKind::V6, "2001:DB8::1"));
         assert!(!ok(IpKind::V6, "fe80::1%"));
         assert!(!ok(IpKind::V6, "fe80::1%a%b"));
+        assert!(!ok(IpKind::V6, "fe80::1%a b"));
         assert!(!ok(IpKind::V6, "127.0.0.1"));
         assert!(!ok(IpKind::V6, "1::2::3"));
         assert!(!ok(IpKind::V6, "::ffff:192.0.2.256"));

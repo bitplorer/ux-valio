@@ -72,7 +72,7 @@ min+max range and exclusive ``gt``+``lt``. Miss arms are fail-when
 (``min_value`` passes ``value >= min`` and misses ``<``; ``gt`` passes
 ``value > gt`` and misses ``<=``; ``max_value`` passes ``value <= max``
 and misses ``>``; ``lt`` passes ``value < lt`` and misses ``>=``;
-``eq`` misses on ``!=``, and IEEE NaN never equals) —
+``eq`` misses on ``!=``, and NaN and infinity miss every bound) —
 and ``String`` plus specified length units — ``MinLength`` /
 ``MaxLength`` / ``Length``, including min+max range — and ``Bytes``
 plus the same length units (byte count, not codepoints) — and
@@ -180,17 +180,13 @@ str-valued ``enum.Enum``, then the FFI ``&str`` extract of
 ``member.value`` (``apply_string_enum``). Membership is exact UTF-8
 equality (no casefold, no NFC).
 
-**Float NaN / ±inf (Door A lock).** Host ``ValueValidator`` uses Python
-IEEE compares. Native must match; do not invent a second policy
-(``total_cmp``, NaN-reject, inf-reject):
+**Float NaN / ±inf (Door A lock).** With any bound, host and native both
+refuse them (``FailKind.NotFinite``, ``ValueError``). ``Decimal`` is the
+same on the host. Compares are IEEE; no ``total_cmp``:
 
 - Type: ``float('nan')`` / ``±inf`` are ``float`` and pass the type door.
-- min/max/gt/lt: NaN is unordered, so each fail-when compare is false
-  (``value < min``, ``value > max``, ``value <= gt``, ``value >= lt``)
-  and those bounds **pass** NaN. ``+inf`` fails a finite ``max_value`` /
-  ``lt``; ``-inf`` fails a finite ``min_value`` / ``gt``.
-- ``eq``: ``!=`` so NaN **never** matches, including ``eq=nan``
-  (``nan != nan``). Signed zero: ``-0.0 == 0.0``.
+- Without a bound they are stored.
+- Signed zero: ``-0.0 == 0.0``.
 - Extract overflow is a **bridge** (fall through to host
   ``ValueValidator``), not an L1 "overflow" message.
 

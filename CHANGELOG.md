@@ -16,6 +16,14 @@
   more job builds ``native/`` and runs the whole suite with it. Pushes run
   CI on main only; a pull request runs it once per commit.
 
+- Stricter values, the same on the host and in ``native/``. With any
+  bound, a float or ``Decimal`` that is NaN or infinite is a
+  ``ValueError``. ``URLValidator`` takes ``http`` and ``https`` only
+  (``schemes=`` for others), wants a host, and refuses characters that do
+  not belong in a URL. ``HostnameValidator`` refuses every spelling of an
+  IPv4 address. An IPv6 zone has only letters, digits and ``._~-``.
+  Digits of IDs are ASCII only.
+
 - Host ``_native.py`` drops the unused ``_FamilyDoor.run`` slot.
   Every closed family stores ``door._run_closed`` on ``_native_run``.
   ``_select`` returns apply, compile, and kwargs. Closed-plan

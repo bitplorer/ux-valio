@@ -135,6 +135,7 @@
   "imports_internal": {
    "function_level": [],
    "module_level": [
+    "ux_valio.validators._native",
     "ux_valio.validators.facade"
    ],
    "type_checking": []
@@ -423,12 +424,6 @@
      }
     },
     "public": true
-   },
-   "_reject_unless_ip": {
-    "doc": "",
-    "kind": "function",
-    "public": false,
-    "signature": "(owner: Any, value: Any, parser: Any, label: str) -> None"
    },
    "_run_with_native_ip_extra_skip": {
     "doc": "One ``validate`` pass. An IP plan sets the extra-skip token.",

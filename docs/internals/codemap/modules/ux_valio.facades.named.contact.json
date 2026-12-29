@@ -46,6 +46,7 @@
    "module_level": {
     "stdlib": [
      "__future__",
+     "collections.abc",
      "re",
      "typing",
      "urllib.parse"
@@ -167,9 +168,19 @@
     "bases": [
      "StringValidator"
     ],
-    "doc": "URL identity: scheme + netloc (stdlib ``urlparse``).",
+    "doc": "URL identity: scheme + host (stdlib ``urlparse``).",
     "kind": "class",
     "methods": {
+     "__init__": {
+      "doc": "",
+      "kind": "function",
+      "signature": "(self, schemes: Collection[str]=('http', 'https'), **kwargs: Any) -> None"
+     },
+     "_is_valid_url": {
+      "doc": "",
+      "kind": "function",
+      "signature": "(self, value: str) -> bool"
+     },
      "_validate_named_facade": {
       "doc": "",
       "kind": "function",

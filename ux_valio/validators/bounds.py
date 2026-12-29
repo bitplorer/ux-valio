@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import math
+from decimal import Decimal
 from typing import Any
 
 
@@ -19,6 +21,16 @@ def reject_exclusive(left: Any, right: Any, message: str) -> None:
 def reject_inverted(lo: Any, hi: Any, message: str) -> None:
     if specified(lo, hi) and hi < lo:
         raise ValueError(message)
+
+
+def reject_not_finite(owner: Any, value: Any) -> None:
+    """NaN and infinity have no place in a bounded range."""
+    if isinstance(value, Decimal):
+        finite = value.is_finite()
+    else:
+        finite = not isinstance(value, float) or math.isfinite(value)
+    if not finite:
+        raise ValueError(f"{owner.name} expect a finite number, got {value} instead")
 
 
 def read_bound(owner: Any, name: str) -> Any:

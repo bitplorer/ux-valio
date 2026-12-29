@@ -13,11 +13,11 @@ from typing import Any
 
 from ux_valio.facades.typed import StringValidator
 
-_SSN = re.compile(r"(?!000|666|9\d{2})\d{3}(?!00)\d{2}(?!0000)\d{4}")
+_SSN = re.compile(r"(?!000|666|9[0-9]{2})[0-9]{3}(?!00)[0-9]{2}(?!0000)[0-9]{4}")
 _ITIN = re.compile(
-    r"9\d{2}(?:5[0-9]|6[0-5]|7[0-8]|8[0-8]|9[0-2]|9[4-9])(?!0000)\d{4}"
+    r"9[0-9]{2}(?:5[0-9]|6[0-5]|7[0-8]|8[0-8]|9[0-2]|9[4-9])(?!0000)[0-9]{4}"
 )
-_EIN = re.compile(r"(?!00)\d{9}")
+_EIN = re.compile(r"(?!00)[0-9]{9}")
 
 
 class SSNValidator(StringValidator):

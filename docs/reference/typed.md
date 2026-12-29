@@ -42,7 +42,7 @@ Call sites do not change. See [host / peer](../explanation/host-peer-plan.md).
 | `UUIDValidator` | `uuid.UUID` | coerces UUID strings; owner may be `uuid.UUID`, `str`, or `uuid.UUID \| str` |
 | `PathValidator` | `pathlib.Path` | coerces `str`; owner may be `Path`, `str`, or the union; `path_exists=True` requires the path to exist |
 | `IPv4Validator` | given string | host literals, allow-lists |
-| `IPv6Validator` | given string | |
+| `IPv6Validator` | given string | zone (`%eth0`): letters, digits, `._~-` |
 | `IPAddressValidator` | given string | v4 or v6 |
 | `EnumValidator` | `enum.Enum` | closed sets you already modelled as Enum |
 | `IntegerEnumValidator` | `enum.IntEnum` | |

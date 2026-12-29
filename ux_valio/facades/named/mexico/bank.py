@@ -29,7 +29,7 @@ class CLABEValidator(StringValidator):
 
     @staticmethod
     def _is_valid_clabe(value: Any) -> bool:
-        if not isinstance(value, str) or len(value) != 18 or not value.isdigit():
+        if not isinstance(value, str) or len(value) != 18 or not (value.isascii() and value.isdigit()):
             return False
         total = sum(
             int(char) * weight for char, weight in zip(value[:17], _CLABE_WEIGHTS)

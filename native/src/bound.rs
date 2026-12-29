@@ -24,14 +24,13 @@ pub(crate) enum BoundUnit<T> {
     /// Host `lt` (exclusive). Pass when `value < bound`; miss when `value >= bound`.
     LessThan(T),
     /// Host `eq`/`value`. Pass when `value == bound`; miss when `value != bound`.
-    /// IEEE: NaN never equals.
     Equal(T),
 }
 
-/// Door A IEEE compares. `PartialOrd`/`PartialEq` match host Python:
-/// NaN unordered (min/max/gt/lt pass), `nan != nan` (`eq` fails).
-/// Do not use `total_cmp` — that would be a second policy. One compare
-/// for `i64` and `f64`; the scalar type is the door.
+/// Door A IEEE compares. `PartialOrd`/`PartialEq` match host Python.
+/// `apply_float` refuses NaN and infinity before this walk. Do not use
+/// `total_cmp` — that would be a second policy. One compare for `i64`
+/// and `f64`; the scalar type is the door.
 ///
 /// Each arm is the **miss** (fail-when):
 /// `min_value` passes `value >= bound`; `gt` passes `value > bound`
@@ -49,13 +48,14 @@ pub(crate) fn scalar_miss<T: PartialOrd>(kind: FailKind, value: T, bound: T) -> 
         FailKind::GreaterThan => value <= bound,
         // pass when value < bound; miss when value >= bound (exclusive)
         FailKind::LessThan => value >= bound,
-        // pass when value == bound; miss when value != bound (NaN never equals)
+        // pass when value == bound; miss when value != bound
         FailKind::Equal => value != bound,
         FailKind::MinLength
         | FailKind::MaxLength
         | FailKind::Length
         | FailKind::NotMember
-        | FailKind::NotIp => {
+        | FailKind::NotIp
+        | FailKind::NotFinite => {
             unreachable!("scalar_miss compares bound units")
         }
     };

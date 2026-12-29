@@ -455,10 +455,13 @@ class MultipleValidator(ValidateProperty):
         multiple_of = read_bound(self, "multiple_of")
         if multiple_of is None or value is None:
             return
-        if multiple_of == 0:
-            is_multiple = value == 0
-        else:
-            is_multiple = value % multiple_of == 0
+        try:
+            if multiple_of == 0:
+                is_multiple = value == 0
+            else:
+                is_multiple = value % multiple_of == 0
+        except ArithmeticError:  # a Decimal that is infinite or too large for ``%``
+            is_multiple = False
         if not is_multiple:
             raise ValueError(
                 f"{self.name} expect the value multiple of {multiple_of}, got {value} instead"

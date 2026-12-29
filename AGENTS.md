@@ -95,9 +95,9 @@ a parallel folder, not inside the layer they depend on.
   ``apply_integer_enum`` / ``apply_string_enum`` / ``apply_boolean`` /
   ``apply_decimal`` / ``apply_date`` / ``apply_datetime`` /
   ``apply_uuid`` / ``apply_ip`` / ``apply_path`` per set. Integer type door is FFI
-  ``i64`` extract; Float is FFI ``f64`` extract (IEEE Door A: NaN
-  unordered on min/max/gt/lt, ``eq`` uses ``!=`` so NaN never
-  matches). Bound miss arms are fail-when: ``min_value`` passes when
+  ``i64`` extract; Float is FFI ``f64`` extract (IEEE Door A: with
+  any bound NaN and infinity miss as ``FailKind.NotFinite``; ``Decimal``
+  is the same on the host). Bound miss arms are fail-when: ``min_value`` passes when
   ``value >= min`` (miss ``<``); ``gt`` passes when ``value > gt``
   (miss ``<=``, exclusive); ``max_value`` passes when ``value <= max``
   (miss ``>``); ``lt`` passes when ``value < lt`` (miss ``>=``,
@@ -172,7 +172,8 @@ a parallel folder, not inside the layer they depend on.
   objects. ``IPv4Address`` / ``IPv6Address`` / ``ip_address`` are
   the parsers the kind mirrors (``ipv4`` / ``ipv6`` / ``ip``).
   Exact strings those parsers accept pass, including ``::``,
-  IPv4-mapped IPv6, and a scoped ``fe80::1%eth0``. The stored
+  IPv4-mapped IPv6, and a scoped ``fe80::1%eth0`` (zone:
+  letters, digits, ``._~-``). The stored
   value is that string, not a compressed form. ``int`` / ``bytes``
   / ``ipaddress`` objects miss the type door. Invalid strings are
   ``FailKind.NotIp``; the host formats the KEEP ``ValueError``.
@@ -410,8 +411,8 @@ a parallel folder, not inside the layer they depend on.
   `str` — owner `int | str` still TypeErrors at bind.
   `DateTimeValidator` stores `datetime.datetime`; ISO strings parse via
   `datetime.fromisoformat`; plain `datetime.date` is rejected.
-  `URLValidator` is a string field default: scheme + netloc
-  (stdlib `urllib.parse.urlparse`). Pattern `&` / `|` is fail-closed on missing or mixed
+  `URLValidator` is a string field default: scheme + host
+  (stdlib `urllib.parse.urlparse`); `http` / `https` unless `schemes=`. Pattern `&` / `|` is fail-closed on missing or mixed
   `str`/`bytes` fragments; inverted `count_min` / `count_max` is
   constructor `ValueError`; bytes patterns keep bytes identity.
 - `PhoneNumberValidator` is a field-default facade. Taught kwarg is `region=`

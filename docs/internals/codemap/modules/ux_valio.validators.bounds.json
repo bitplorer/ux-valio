@@ -23,6 +23,8 @@
    "module_level": {
     "stdlib": [
      "__future__",
+     "decimal",
+     "math",
      "typing"
     ]
    },
@@ -40,6 +42,7 @@
    "read_bound",
    "reject_exclusive",
    "reject_inverted",
+   "reject_not_finite",
    "specified"
   ],
   "symbols": {
@@ -60,6 +63,12 @@
     "kind": "function",
     "public": true,
     "signature": "(lo: Any, hi: Any, message: str) -> None"
+   },
+   "reject_not_finite": {
+    "doc": "NaN and infinity have no place in a bounded range.",
+    "kind": "function",
+    "public": true,
+    "signature": "(owner: Any, value: Any) -> None"
    },
    "specified": {
     "doc": "True when every bound is present. None-only; ``0`` is specified.",

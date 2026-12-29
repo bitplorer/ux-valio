@@ -38,7 +38,7 @@ class IMEIValidator(StringValidator):
 
     @staticmethod
     def _is_valid_imei(value: Any) -> bool:
-        if not isinstance(value, str) or len(value) != 15 or not value.isdigit():
+        if not isinstance(value, str) or len(value) != 15 or not (value.isascii() and value.isdigit()):
             return False
         return IMEIValidator._luhn_ok(value)
 
