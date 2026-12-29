@@ -53,6 +53,7 @@
     "stdlib": [
      "__future__",
      "collections.abc",
+     "copy",
      "re",
      "types",
      "typing",
@@ -257,6 +258,39 @@
     },
     "public": true
    },
+   "_KeyRules": {
+    "bases": [],
+    "doc": "Run the validators of TypedDict keys, wherever the annotation has them.",
+    "kind": "class",
+    "methods": {
+     "__init__": {
+      "doc": "",
+      "kind": "function",
+      "signature": "(self, collect: bool) -> None"
+     },
+     "_descend": {
+      "doc": "",
+      "kind": "function",
+      "signature": "(self, value: Any, annotation: Any, label: Any, mapping: Any, place: Any) -> None"
+     },
+     "_run": {
+      "doc": "",
+      "kind": "function",
+      "signature": "(self, extra: Any, value: Any, label: Any, mapping: Any, place: Any) -> Any"
+     },
+     "_visit_union": {
+      "doc": "One member whose type and rules accept the value is enough.",
+      "kind": "function",
+      "signature": "(self, value: Any, args: Any, label: Any, mapping: Any, place: Any) -> None"
+     },
+     "visit": {
+      "doc": "",
+      "kind": "function",
+      "signature": "(self, value: Any, annotation: Any, label: Any, mapping: Any=None, place: Any=None, attr: Any=None) -> None"
+     }
+    },
+    "public": false
+   },
    "_PeelFailType": {
     "bases": [],
     "doc": "",
@@ -330,17 +364,17 @@
     "public": false,
     "signature": "(annotation: Any) -> Any"
    },
+   "_read_key_validator": {
+    "doc": "The class-body default of ``key``, from this TypedDict or a parent.",
+    "kind": "function",
+    "public": false,
+    "signature": "(schema: Any, key: str) -> Any"
+   },
    "_tuple_match": {
     "doc": "",
     "kind": "function",
     "public": false,
     "signature": "(value: Any, args: tuple[Any, ...]) -> bool"
-   },
-   "_typed_dict_key_validators": {
-    "doc": "Class-body field default, then ``Annotated`` extras. One object once.",
-    "kind": "function",
-    "public": false,
-    "signature": "(schema: Any, key: str, field_ann: Any) -> tuple[Any, ...]"
    },
    "_typed_dict_match": {
     "doc": "Mapping vs TypedDict using the metaclass keys, not a second parser.",
@@ -355,7 +389,7 @@
     "signature": "(annotation: Any) -> tuple[Any, tuple[Any, ...]]"
    },
    "_validate_typed_dict": {
-    "doc": "Run key validators on a TypedDict mapping.",
+    "doc": "Run key validators on every TypedDict in the value.",
     "kind": "function",
     "public": false,
     "signature": "(owner: Any, value: Any, annotation: Any=None) -> None"

@@ -12,6 +12,13 @@
   ``zoneinfo`` has no system database there, so ``TimezoneValidator``
   rejected every key.
 
+- Validators on TypedDict keys run wherever the type holds the TypedDict:
+  unions and ``| None``, lists, tuples, dict values, child TypedDicts and
+  generic ones. Before, only a plain TypedDict was walked. ``Annotated``
+  validators inside the type of a key run too. Errors name the whole place
+  (``x.members.0.role``). A check no longer changes the name of the shared
+  validator.
+
 - CI runs on ubuntu, windows and macos. ``.gitattributes`` pins LF.
 
 - Host ``_native.py`` drops the unused ``_FamilyDoor.run`` slot.

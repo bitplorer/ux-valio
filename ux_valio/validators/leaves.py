@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import copy
 import re
 import types
 import typing
@@ -37,6 +38,10 @@ _TYPED_DICT_QUALIFIERS = tuple(
         getattr(typing, "ReadOnly", None),
     )
     if qualifier is not None
+)
+_ELEMENT_ORIGINS = (
+    list, tuple, set, frozenset,
+    Sequence, MutableSequence, AbstractSet, MutableSet, Collection,
 )
 _TYPE_ALIAS_TYPE = getattr(typing, "TypeAliasType", None)
 
@@ -241,20 +246,127 @@ def _typed_dict_match(value: Any, annotation: Any) -> bool:
     return True
 
 
-def _typed_dict_key_validators(schema: Any, key: str, field_ann: Any) -> tuple[Any, ...]:
-    """Class-body field default, then ``Annotated`` extras. One object once."""
-    found: list[Any] = []
+def _read_key_validator(schema: Any, key: str) -> Any:
+    """The class-body default of ``key``, from this TypedDict or a parent.
+
+    A TypedDict has no parent in its MRO, only in ``__orig_bases__``.
+    """
     attr = schema.__dict__.get(key)
     if isinstance(attr, ValidateProperty):
-        found.append(attr)
-    for extra in _unwrap_field_annotation(field_ann)[1]:
-        if isinstance(extra, ValidateProperty) and extra is not attr:
-            found.append(extra)
-    return tuple(found)
+        return attr
+    for base in getattr(schema, "__orig_bases__", ()):
+        base = get_origin(base) or base
+        if is_typeddict(base):
+            attr = _read_key_validator(base, key)
+            if attr is not None:
+                return attr
+    return None
+
+
+class _KeyRules:
+    """Run the validators of TypedDict keys, wherever the annotation has them.
+
+    The type door already accepted the value. ``mapping`` is the TypedDict
+    the hooks get as ``self``; it is None outside of one. ``place`` is the
+    container and key that hold the value.
+    """
+
+    def __init__(self, collect: bool) -> None:
+        self.collect = collect
+        self.written: list[tuple[Any, Any, Any]] = []
+
+    def visit(
+        self, value: Any, annotation: Any, label: Any, mapping: Any = None, place: Any = None, attr: Any = None
+    ) -> None:
+        extras = [] if attr is None else [attr]
+        while True:
+            annotation, found = _unwrap_field_annotation(annotation)
+            extras += [e for e in found if isinstance(e, ValidateProperty) and e is not attr]
+            peeled = _peel_annotation(annotation)
+            if isinstance(peeled, TypeVar):
+                peeled = Union[peeled.__constraints__] if peeled.__constraints__ else peeled.__bound__
+            if peeled is annotation or peeled is _PeelFail:
+                break
+            annotation = peeled
+        errors: list[BaseException] = []
+        for extra in extras if mapping is not None else ():
+            try:
+                value = self._run(extra, value, label, mapping, place)
+            except Exception as err:
+                continue_or_raise(self.collect, errors, err)
+        try:
+            self._descend(value, annotation, label, mapping, place)
+        except Exception as err:
+            continue_or_raise(self.collect, errors, err)
+        raise_collected(errors, name=label)
+
+    def _run(self, extra: Any, value: Any, label: Any, mapping: Any, place: Any) -> Any:
+        # Errors name ``person.email``. A copy, because other threads use ``extra``.
+        extra = copy.copy(extra)
+        extra.name = label
+        value = extra._run_pre_set(mapping, value)
+        container: Any = place[0] if place else None
+        if isinstance(container, (MutableMapping, MutableSequence)):
+            key: Any = place[1]
+            self.written.append((container, key, container[key]))
+            container[key] = value
+        extra._run_post_set(mapping, value)
+        return value
+
+    def _descend(self, value: Any, annotation: Any, label: Any, mapping: Any, place: Any) -> None:
+        origin = get_origin(annotation) or annotation
+        args = get_args(annotation)
+        if origin in (Union, types.UnionType):
+            self._visit_union(value, args, label, mapping, place)
+            return
+        parts: list[tuple[Any, Any, Any]]  # key, annotation, class-body default
+        if is_typeddict(origin) and isinstance(value, Mapping):
+            mapping = value
+            hints = get_type_hints(origin, include_extras=True)
+            parts = [(k, hint, _read_key_validator(origin, k)) for k, hint in hints.items() if k in value]
+        elif all(isinstance(arg, type) and not is_typeddict(arg) and not get_origin(arg) for arg in args):
+            return  # ``list[int]``: nothing to run
+        elif origin in (dict, Mapping, MutableMapping) and isinstance(value, Mapping):
+            for key in value:
+                self.visit(key, args[0], label, mapping)
+            parts = [(key, args[1], None) for key in value]
+        elif origin is tuple and args[-1] is not Ellipsis and isinstance(value, tuple):
+            parts = [(index, arg, None) for index, arg in enumerate(args)]
+        elif origin in _ELEMENT_ORIGINS and isinstance(value, Collection):
+            if not isinstance(value, Sequence):
+                value = tuple(value)
+            parts = [(index, args[0], None) for index in range(len(value))]
+        else:
+            return
+        errors: list[BaseException] = []
+        for key, part, attr in parts:
+            try:
+                self.visit(value[key], part, f"{label}.{key}" if label else key, mapping, (value, key), attr)
+            except Exception as err:
+                continue_or_raise(self.collect, errors, err)
+        raise_collected(errors, name=label)
+
+    def _visit_union(self, value: Any, args: Any, label: Any, mapping: Any, place: Any) -> None:
+        """One member whose type and rules accept the value is enough."""
+        first: Exception | None = None
+        for arg in args:
+            if not is_instance_of(value, arg):
+                continue
+            mark = len(self.written)
+            try:
+                self.visit(value, arg, label, mapping, place)
+                return
+            except Exception as err:
+                first = first or err
+                while len(self.written) > mark:
+                    container, key, old = self.written.pop()
+                    container[key] = old
+        if first is not None:
+            raise first
 
 
 def _validate_typed_dict(owner: Any, value: Any, annotation: Any = None) -> None:
-    """Run key validators on a TypedDict mapping.
+    """Run key validators on every TypedDict in the value.
 
     ``name: str = StringValidator()`` on the TypedDict is the same default
     as a dataclass field: ``type`` calls ``__set_name__``, so ``_owner``
@@ -265,46 +377,7 @@ def _validate_typed_dict(owner: Any, value: Any, annotation: Any = None) -> None
         annotation = getattr(owner, "annotation", None)
     if annotation is None or value is None:
         return
-    peeled = _peel_annotation(annotation)
-    if peeled is _PeelFail:
-        return
-    annotation = _annotated_store_type(peeled)
-    if not is_typeddict(annotation) or not isinstance(value, Mapping):
-        return
-    try:
-        hints = get_type_hints(annotation, include_extras=True)
-    except Exception:
-        return
-    errors: list[BaseException] = []
-    collect = getattr(owner, "collect_all", True)
-    prefix = getattr(owner, "name", None)
-    for key, field_ann in hints.items():
-        if key not in value:
-            continue
-        item = value[key]
-        for extra in _typed_dict_key_validators(annotation, key, field_ann):
-            # Errors name ``person.email``; restore so a shared descriptor
-            # keeps the bind name from ``__set_name__``.
-            previous_name = extra.name
-            extra.name = f"{prefix}.{key}" if prefix else key
-            try:
-                new_item = extra._run_pre_set(value, item)
-                if isinstance(value, MutableMapping):
-                    value[key] = new_item
-                extra._run_post_set(value, new_item)
-                item = new_item
-            except Exception as err:
-                continue_or_raise(collect, errors, err)
-            finally:
-                extra.name = previous_name
-        nested = _annotated_store_type(field_ann)
-        if is_typeddict(nested):
-            nested_value = value[key] if key in value else item
-            try:
-                _validate_typed_dict(owner, nested_value, nested)
-            except Exception as err:
-                continue_or_raise(collect, errors, err)
-    raise_collected(errors, name=prefix)
+    _KeyRules(getattr(owner, "collect_all", True)).visit(value, annotation, getattr(owner, "name", None))
 
 
 class TypeValidator(ValidateProperty):

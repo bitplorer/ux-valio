@@ -55,7 +55,16 @@ Two ways to attach a validator to a key, same effect:
   do not need a hang on that key.
 
 Omitted `NotRequired` keys skip extras. `ReadOnly` peels like the other
-qualifiers. Nested TypedDict values recurse.
+qualifiers.
+
+Key validators run wherever the type holds a TypedDict: in another
+TypedDict, a union (`Person | None`), a list, a tuple or the values of a
+dict. So do `Annotated` validators inside the type of a key
+(`Annotated[str, EmailValidator()] | None`, `list[Annotated[...]]`). A
+child TypedDict keeps the validators of its parent's keys. Errors name the
+place (`team.members.0.email`). In a union, one member whose type and
+validators accept the value is enough. A tuple or set cannot be written
+to: a value that a hook in it changed is checked, not stored.
 
 If the payload should be an object with ports and `post_set` persist,
 use a dataclass ([workflows](workflows.md)), not a TypedDict. TypedDict
