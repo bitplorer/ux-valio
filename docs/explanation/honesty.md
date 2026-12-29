@@ -15,6 +15,9 @@ batch of problems yourself and will inspect `field.errors`. Never-set
 `__get__` / `__delete__` with debug on raises a named `AttributeError`
 (`Cls.field is not set`), not a bare `KeyError`.
 This swallow is KEEP. Pass `debug=False` to opt in.
+`errors` belongs to the field, so all instances share it. It holds the
+last 20 errors that were not raised, without their tracebacks, and an
+accepted value clears it. A raised error is not in it.
 
 ```python
 from dataclasses import dataclass

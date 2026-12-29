@@ -77,6 +77,7 @@ from __future__ import annotations
 
 import logging
 import types
+from collections import deque
 from dataclasses import dataclass, fields
 from typing import TYPE_CHECKING, Any, ForwardRef, Generic, TypeVar, Union, get_args, get_origin, overload
 
@@ -86,6 +87,7 @@ if TYPE_CHECKING:
 from ux_valio.errors import ValidationErrors
 
 _UNSET = object()
+_KEPT_ERRORS = 20
 _StoreT = TypeVar("_StoreT")
 
 
@@ -395,7 +397,7 @@ class Property(Generic[_StoreT]):
         self.logger = _opts.logger.value
         self.collect_all = _opts.collect_all.value
         self._opts = _opts
-        self.errors: list[BaseException] = []
+        self.errors: deque[BaseException] = deque(maxlen=_KEPT_ERRORS)
         self.annotation = getattr(self, "annotation", None)
         self._owner: type | None = None
 
@@ -436,16 +438,20 @@ class Property(Generic[_StoreT]):
             sink(message)
 
     def _record_error(self, err: BaseException) -> None:
-        if isinstance(err, ValidationErrors):
-            self.errors.extend(err.errors)
-        else:
-            self.errors.append(err)
+        """Keep an error nobody gets raised. The field is shared by all instances.
+
+        The traceback goes, because its frames hold the refused values.
+        """
+        for item in err.errors if isinstance(err, ValidationErrors) else [err]:
+            item.__traceback__ = item.__cause__ = item.__context__ = None
+            self.errors.append(item)
         self._emit_log("error", str(err))
 
     def _swallow_or_raise(self, err: BaseException) -> None:
-        self._record_error(err)
         if self.debug:
+            self._emit_log("error", str(err))
             raise err
+        self._record_error(err)
 
     def __set_name__(self, owner: type, name: str) -> None:
         try:
