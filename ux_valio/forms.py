@@ -9,8 +9,11 @@ from __future__ import annotations
 
 import datetime
 import decimal
+import logging
+import traceback
 from dataclasses import fields, is_dataclass
-from typing import Any, Mapping, TypeVar, get_args
+from functools import lru_cache
+from typing import Any, Mapping, TypeVar, get_args, get_type_hints, is_typeddict
 
 from ux_valio.errors import ValidationErrors
 from ux_valio.validators.base import AllOf, ValidateProperty, _annotation_accepts
@@ -18,10 +21,28 @@ from ux_valio.validators.facade import Validator
 
 T = TypeVar("T")
 
+_log = logging.getLogger(__name__)
+
 MISSING = "This field is required."
 NOT_VALID = "This value is not valid."
 # What a refused value raises. Anything else is a bug and passes through.
 _REFUSED = (ValueError, TypeError, ArithmeticError, FileNotFoundError)
+
+
+class FieldError(ValueError):
+    """Raise it in a hook of a form: its text is for the visitor.
+
+    Usage::
+
+        @again.post_validate
+        def same(self, value: str) -> str:
+            if value != self.password:
+                raise FieldError("The two passwords differ.")
+            return value
+
+    ``fill`` shows no other text. ``int(value)`` or a library raises a
+    ``ValueError`` too, and that text may hold the value.
+    """
 
 
 class FormErrors(ValueError):
@@ -59,6 +80,11 @@ def read_fields(form: type) -> dict[str, Any]:
     without a validator, or with a hook that saves or sends. Such work
     belongs behind the check, where the form is used.
     """
+    return dict(_read_fields(form))
+
+
+@lru_cache(maxsize=1024)  # every fill() needs it
+def _read_fields(form: type) -> dict[str, Any]:
     if not is_form(form):
         raise TypeError(f"{form!r} is no dataclass with ux-valio fields")
     types: dict[str, Any] = {}
@@ -70,6 +96,8 @@ def read_fields(form: type) -> dict[str, Any]:
             raise TypeError(f"{where} has debug=False, which hides a refused value")
         if _has_effects(field):
             raise TypeError(f"{where} has a post_set or task_ hook; save after fill(), not in the form")
+        if _has_unbound_pattern(field) or _type_has_unbound_pattern(f.type):
+            raise TypeError(f"{where} has a pattern without max_length; some patterns take minutes on a long text")
         types[f.name] = f.type
     return types
 
@@ -83,8 +111,9 @@ def fill(form: type[T], values: Mapping[str, Any]) -> T:
 
     A field whose type has no ``None`` needs a value or a default. Blank
     text is no value where the type has ``None``. A hook may read earlier
-    fields; it is skipped if one of them was refused. The text of a
-    ``ValueError`` from a hook is told to the visitor as it is.
+    fields; it is skipped if one of them was refused. A hook refuses a
+    value with ``FieldError("a sentence for the visitor")``. Any other
+    error in a hook refuses it too, with a neutral sentence, and is logged.
     """
     types = read_fields(form)
     refused = {str(name): "This form has no such field." for name in values if name not in types}
@@ -105,7 +134,7 @@ def fill(form: type[T], values: Mapping[str, Any]) -> T:
         try:
             field.__set__(filled, value)
         except Exception as err:
-            text = _tell(field, value, err, filled, unread)
+            text = _tell(f"{form.__qualname__}.{name}", field, value, err, filled, unread)
             unread.add(name)
             if text is not None:
                 refused[name], errors[name] = text, err
@@ -115,12 +144,15 @@ def fill(form: type[T], values: Mapping[str, Any]) -> T:
     if check is not None:
         try:
             check()
-        except ValueError as err:
+        except FieldError as err:
             raise FormErrors({}, str(err), {"": err}) from None
+        except Exception as err:
+            _log_hook(f"{form.__qualname__}.__post_init__", err)
+            raise FormErrors({}, "Check the form.", {"": err}) from None
     return filled
 
 
-def _tell(field: Any, value: Any, err: Exception, filled: Any, unread: set[str]) -> str | None:
+def _tell(where: str, field: Any, value: Any, err: Exception, filled: Any, unread: set[str]) -> str | None:
     """The sentence for a refused value. ``None``: the hook needs a field that was refused."""
     raised = err.errors if isinstance(err, ValidationErrors) else [err]
     rules = [e for e in raised if not getattr(e, "from_hook", False)]
@@ -128,16 +160,44 @@ def _tell(field: Any, value: Any, err: Exception, filled: Any, unread: set[str])
         if not isinstance(bug, _REFUSED):
             raise bug
     if not rules:
-        hooks = [e for e in raised if isinstance(e, ValueError)]
-        if len(hooks) == len(raised):
-            return " ".join(map(str, hooks))
+        if told := [str(e) for e in raised if isinstance(e, FieldError)]:
+            return " ".join(told)
         for bug in raised:
             if isinstance(bug, AttributeError) and bug.obj is filled and bug.name in unread:
                 return None
         # A hook before the type check met a value of another type.
         if field.annotation is None or value is None or _annotation_accepts(field.annotation, value):
-            raise next(e for e in raised if not isinstance(e, ValueError))
+            for error in raised:
+                _log_hook(where, error)
+            return _read_message(field) or NOT_VALID
     return _read_message(field) or _describe(field)
+
+
+def _log_hook(where: str, err: BaseException) -> None:
+    # Where it was raised, and not its text: that may hold what the visitor sent.
+    _log.error(
+        "%s refused a value because a hook raised %s. If the visitor should read why, raise ux_valio.FieldError.\n%s",
+        where, type(err).__name__, "".join(traceback.format_tb(err.__traceback__)),
+    )
+
+
+def _has_unbound_pattern(field: Any) -> bool:
+    if any(map(_has_unbound_pattern, getattr(field, "validators", ()))):
+        return True
+    bounds = (getattr(field, name, None) for name in ("length", "max_length"))
+    # A named text (e-mail) knows its own longest value.
+    return getattr(field, "pattern", None) is not None and not _is_named(field) and all(b is None for b in bounds)
+
+
+def _type_has_unbound_pattern(annotation: Any, seen: tuple[Any, ...] = ()) -> bool:
+    """The same for the keys of a TypedDict, at any depth."""
+    if annotation in seen:  # a TypedDict may hold itself
+        return False
+    seen += (annotation,)
+    inner = list(getattr(annotation, "__metadata__", ())) + list(get_args(annotation))
+    if is_typeddict(annotation):
+        inner += get_type_hints(annotation, include_extras=True).values()
+    return any(_has_unbound_pattern(i) if isinstance(i, ValidateProperty) else _type_has_unbound_pattern(i, seen) for i in inner)
 
 
 def _has_effects(field: Any) -> bool:
@@ -153,6 +213,10 @@ def _read_message(field: Any) -> str:
     return str(message() if callable(message) else message or "")
 
 
+def _is_named(field: Any) -> bool:
+    return getattr(type(field), "_validate_named_facade", None) not in (None, Validator._validate_named_facade)
+
+
 def _describe(field: Any) -> str:
     """The rules of a field as one sentence, or ``NOT_VALID`` for a rule that has no words here."""
     if isinstance(field, AllOf):
@@ -164,8 +228,7 @@ def _describe(field: Any) -> str:
         return NOT_VALID
     words = _NOUNS.get(field.annotation)
     # A named text (IBAN, host name) has a check of its own, which has no words here.
-    named = getattr(type(field), "_validate_named_facade", None) not in (None, Validator._validate_named_facade)
-    if words is None or (named and field.annotation is str):
+    if words is None or (_is_named(field) and field.annotation is str):
         return NOT_VALID
     parts = [words]
     low, high = getattr(field, "min_value", None), getattr(field, "max_value", None)

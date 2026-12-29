@@ -11,7 +11,7 @@ no `ux_valio.regexer`. No star-import barrel, no Field, no Schema, no Cap.
 
 ## Forms
 
-`fill`, `FormErrors`, `read_fields`, `is_form` ([fill a form](../how-to/forms.md))
+`fill`, `FieldError`, `FormErrors`, `read_fields`, `is_form` ([fill a form](../how-to/forms.md))
 
 ## Concern leaves
 

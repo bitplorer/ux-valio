@@ -13,6 +13,7 @@ from ux_valio import (
     DateValidator,
     DecimalValidator,
     EmailValidator,
+    FieldError,
     FormErrors,
     IBANValidator,
     IntegerValidator,
@@ -36,13 +37,13 @@ class Joining:
     @email.post_validate
     def is_free(self, value: str) -> str:
         if value == "taken@example.com":
-            raise ValueError("This address has an account.")
+            raise FieldError("This address has an account.")
         return value
 
     @again.post_validate
     def same(self, value: str) -> str:
         if value != self.password:
-            raise ValueError("The two passwords differ.")
+            raise FieldError("The two passwords differ.")
         return value
 
 
@@ -102,7 +103,86 @@ def test_a_wrong_type_never_reaches_the_app_as_a_crash(name, value):
     assert list(refused(Joining, GOOD | {name: value})) == [name]
 
 
-def test_a_hook_that_meets_another_type_refuses_it_but_a_bug_stays_a_bug():
+def test_the_text_of_another_error_is_for_the_log_and_without_the_value(caplog):
+    @dataclass
+    class Account:
+        password: str = StringValidator()
+        code: str = StringValidator()
+        size: str = StringValidator(message="Pick a size.")
+
+        @password.post_validate
+        def strong(self, value: str) -> str:
+            raise ValueError(f"{value} is in the list of known passwords")
+
+        @code.post_validate
+        def number(self, value: str) -> str:
+            return str(int(value))
+
+        @size.validator
+        def known(self, value: str) -> None:
+            {}[value]
+
+        def __post_init__(self):
+            raise ValueError(self.password)
+
+    with pytest.raises(FormErrors) as caught:
+        fill(Account, {"password": "zz-secret", "code": "zz-abc", "size": "zz-l"})
+    assert caught.value.fields == {
+        "password": "This value is not valid.", "code": "This value is not valid.", "size": "Pick a size.",
+    }
+    for told in ("Account.password", "Account.code", "Account.size", "KeyError", "ux_valio.FieldError", "str(int(value))"):
+        assert told in caplog.text
+    assert "zz" not in caplog.text and "zz" not in f"{caught.value!r}"
+
+
+def test_an_error_in_post_init_is_not_shown_either(caplog):
+    @dataclass
+    class Pair:
+        a: str = StringValidator()
+
+        def __post_init__(self):
+            int(self.a)
+
+    with pytest.raises(FormErrors) as caught:
+        fill(Pair, {"a": "zz"})
+    assert (caught.value.fields, caught.value.message) == ({}, "Check the form.")
+    assert "Pair.__post_init__" in caplog.text and "zz" not in caplog.text
+
+
+def test_a_long_text_never_meets_the_pattern():
+    @dataclass
+    class Tag:
+        name: str = StringValidator(pattern=r"^(\w+\s?)*$", max_length=20)
+
+    assert refused(Tag, {"name": "a" * 100_000 + "!"}) == {"name": "This value is not valid."}
+
+    @dataclass
+    class Endless:
+        name: str = StringValidator(max_length=20) & StringValidator(pattern="^a+$")
+
+    class Row(TypedDict):
+        rows: list[Row]
+        name: Annotated[str, StringValidator(pattern="^a+$")]
+
+    @dataclass
+    class Rows:
+        rows: list[Row] | None = Validator()
+
+    for form in (Endless, Rows):
+        with pytest.raises(TypeError, match="pattern without max_length"):
+            read_fields(form)
+
+
+def test_a_box_that_must_be_checked():
+    @dataclass
+    class Terms:
+        accepted: bool = BooleanValidator(in_choice=(True,), message="Accept the terms.")
+
+    assert fill(Terms, {"accepted": True}).accepted is True
+    assert refused(Terms, {"accepted": False}) == {"accepted": "Accept the terms."}
+
+
+def test_a_hook_that_meets_another_type_refuses_it():
     @dataclass
     class Note:
         title: str = StringValidator()
@@ -112,16 +192,10 @@ def test_a_hook_that_meets_another_type_refuses_it_but_a_bug_stays_a_bug():
         def strip(self, value: str) -> str:
             return value.strip()
 
-        @body.post_validate
-        def broken(self, value: str) -> str:
-            return self.boody
-
     assert refused(Note, {"title": 5, "body": 5}) == {"title": "Enter some text.", "body": "Enter some text."}
-    with pytest.raises(AttributeError, match="boody"):
-        fill(Note, {"title": " a ", "body": "b"})
 
 
-def test_a_hook_that_reads_a_later_field_is_a_bug():
+def test_a_hook_that_reads_a_later_field_is_in_the_log(caplog):
     @dataclass
     class Turned:
         a: str = StringValidator()
@@ -131,15 +205,15 @@ def test_a_hook_that_reads_a_later_field_is_a_bug():
         def early(self, value: str) -> str:
             return self.b
 
-    with pytest.raises(AttributeError, match="b is not set"):
-        fill(Turned, {"a": "x", "b": 5})
+    assert refused(Turned, {"a": "x", "b": 5}) == {"a": "This value is not valid.", "b": "Enter some text."}
+    assert "AttributeError" in caplog.text and "return self.b" in caplog.text
 
 
 @pytest.mark.parametrize("field_, text", [
     (StringValidator(min_length=1), "Enter some text."),
     (StringValidator(min_length=3), "Enter at least 3 characters."),
     (StringValidator(length=6), "Enter exactly 6 characters."),
-    (StringValidator(pattern="^a$"), "This value is not valid."),
+    (StringValidator(pattern="^a$", max_length=9), "This value is not valid."),
     (StringValidator(in_choice=("a", "b")), "Choose one of the options."),
     (IBANValidator(), "This value is not valid."),
     (EmailValidator() & StringValidator(max_length=20), "Enter an e-mail address like name@example.com. Enter at most 20 characters."),
@@ -195,7 +269,7 @@ def test_post_init_checks_the_form_as_a_whole():
 
         def __post_init__(self):
             if self.last < self.first:
-                raise ValueError("The stay ends before it starts.")
+                raise FieldError("The stay ends before it starts.")
 
     assert fill(Stay, {"first": "2026-01-01", "last": "2026-01-02"}).last.day == 2
     with pytest.raises(FormErrors) as caught:

@@ -9,6 +9,11 @@
    {
     "kind": "import",
     "resolved": true,
+    "text": "ux_valio:FieldError"
+   },
+   {
+    "kind": "import",
+    "resolved": true,
     "text": "ux_valio:FormErrors"
    },
    {

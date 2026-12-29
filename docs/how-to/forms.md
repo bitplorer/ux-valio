@@ -9,7 +9,7 @@ file. In your own code, construct the dataclass.
 
 ```python
 from dataclasses import dataclass
-from ux_valio import EmailValidator, FormErrors, IntegerValidator, StringValidator, fill
+from ux_valio import EmailValidator, FieldError, FormErrors, IntegerValidator, StringValidator, fill
 
 @dataclass
 class Joining:
@@ -22,7 +22,7 @@ class Joining:
     @again.post_validate
     def same(self, value: str) -> str:
         if value != self.password:
-            raise ValueError("The two passwords differ.")
+            raise FieldError("The two passwords differ.")
         return value
 
 joining = fill(Joining, {"email": "ada@example.com", "password": "analytical", "again": "analytical", "age": 36})
@@ -49,9 +49,13 @@ The sentence comes from `message=` of the field, else from its rules
 age: int = IntegerValidator(min_value=18, message=lambda: _("You have to be 18."))
 ```
 
-A subclass can set `message` for all its fields. The text of a
-`ValueError` that a hook raises is shown as you wrote it. Any other error
-in a hook is a bug and passes through, unless the value had a wrong type.
+A subclass can set `message` for all its fields.
+
+A hook refuses a value with `FieldError("...")`, and the visitor reads that
+text. The text of every other error stays away from the visitor, because
+`int(value)` or a library may put the value in it. The field is refused with
+`message=` or a neutral sentence, and the log says which hook raised what
+and where, without the value.
 
 `err.errors` has the raised errors by field, for a log. Their texts do
 contain the values.
@@ -63,9 +67,11 @@ contain the values.
 - A name that is no field is refused.
 - `fill` does not turn text into `int`, `float` or `bool`. Dates, `UUID`
   and `Decimal` take text, as always.
-- `__post_init__` runs last. Its `ValueError` is `err.message`.
+- `__post_init__` runs last. The text of its `FieldError` is `err.message`.
 - A nested object is a [TypedDict](typed-dict.md) field. An error inside
   it is told at the whole field.
+- A `pattern` needs a `max_length` or `length`: some patterns take minutes on
+  a long text. A longer text is refused before the pattern runs.
 - `fill` only checks. A form with a `post_set` or `task_*` hook, with
   `debug=False`, or with a field without a validator is a `TypeError`.
   `read_fields(Joining)` raises the same and returns the types by name.

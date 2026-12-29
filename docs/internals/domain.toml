@@ -18,6 +18,7 @@ public_api = [
   "ux_valio:AnyOf",
   "ux_valio:ValidationErrors",
   "ux_valio:fill",
+  "ux_valio:FieldError",
   "ux_valio:FormErrors",
   "ux_valio:read_fields",
   "ux_valio:is_form",
@@ -53,7 +54,7 @@ symbols = ["ux_valio:ValidationErrors"]
 [[owns]]
 concept = "form-from-outside-values"
 modules = ["ux_valio.forms"]
-symbols = ["ux_valio:fill", "ux_valio:FormErrors"]
+symbols = ["ux_valio:fill", "ux_valio:FieldError", "ux_valio:FormErrors"]
 
 [[owns]]
 concept = "validator-composition"

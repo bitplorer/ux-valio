@@ -43,7 +43,7 @@
    "docs/reference/api.md: module `ux_valio.regexer`"
   ],
   "summary": {
-   "claims": 73,
+   "claims": 74,
    "docs": 22,
    "unresolved": 2
   }
@@ -170,6 +170,7 @@
      "ux_valio.forms"
     ],
     "symbols": [
+     "ux_valio:FieldError",
      "ux_valio:FormErrors",
      "ux_valio:fill"
     ]
@@ -222,6 +223,7 @@
    "ux_valio:DateValidator",
    "ux_valio:EmailValidator",
    "ux_valio:EnumValidator",
+   "ux_valio:FieldError",
    "ux_valio:FloatValidator",
    "ux_valio:FormErrors",
    "ux_valio:GSTINValidator",
@@ -327,6 +329,7 @@
    ],
    "purpose": "fill: build a dataclass from outside values; every refused field is told in a sentence for a visitor.",
    "symbols": [
+    "ux_valio.forms:FieldError",
     "ux_valio.forms:FormErrors",
     "ux_valio.forms:fill",
     "ux_valio.forms:is_form",
@@ -1027,6 +1030,7 @@
    "EnumValidator": "ux_valio.facades.typed",
    "ExpiryValidator": "ux_valio.facades.named.expiry",
    "FSSAIValidator": "ux_valio.facades.named.india.registry",
+   "FieldError": "ux_valio.forms",
    "FloatValidator": "ux_valio.facades.typed",
    "FormErrors": "ux_valio.forms",
    "GSTINValidator": "ux_valio.facades.named.india.gst",

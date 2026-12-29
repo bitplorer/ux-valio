@@ -7,6 +7,7 @@
   ],
   "doc": "Fill a dataclass with values from outside: every field is checked, every refusal is told.",
   "exported_as": [
+   "ux_valio:FieldError",
    "ux_valio:FormErrors",
    "ux_valio:fill",
    "ux_valio:is_form",
@@ -30,6 +31,9 @@
      "dataclasses",
      "datetime",
      "decimal",
+     "functools",
+     "logging",
+     "traceback",
      "typing"
     ]
    },
@@ -48,6 +52,7 @@
   "layer": "forms",
   "path": "ux_valio/forms.py",
   "public": [
+   "FieldError",
    "FormErrors",
    "MISSING",
    "NOT_VALID",
@@ -57,6 +62,15 @@
    "read_fields"
   ],
   "symbols": {
+   "FieldError": {
+    "bases": [
+     "ValueError"
+    ],
+    "doc": "Raise it in a hook of a form: its text is for the visitor.",
+    "kind": "class",
+    "methods": {},
+    "public": true
+   },
    "FormErrors": {
     "bases": [
      "ValueError"
@@ -84,6 +98,33 @@
     "public": false,
     "signature": "(field: Any) -> bool"
    },
+   "_has_unbound_pattern": {
+    "doc": "",
+    "kind": "function",
+    "public": false,
+    "signature": "(field: Any) -> bool"
+   },
+   "_is_named": {
+    "doc": "",
+    "kind": "function",
+    "public": false,
+    "signature": "(field: Any) -> bool"
+   },
+   "_log_hook": {
+    "doc": "",
+    "kind": "function",
+    "public": false,
+    "signature": "(where: str, err: BaseException) -> None"
+   },
+   "_read_fields": {
+    "decorators": [
+     "lru_cache(maxsize=1024)"
+    ],
+    "doc": "",
+    "kind": "function",
+    "public": false,
+    "signature": "(form: type) -> dict[str, Any]"
+   },
    "_read_message": {
     "doc": "",
     "kind": "function",
@@ -94,7 +135,13 @@
     "doc": "The sentence for a refused value. ``None``: the hook needs a field that was refused.",
     "kind": "function",
     "public": false,
-    "signature": "(field: Any, value: Any, err: Exception, filled: Any, unread: set[str]) -> str | None"
+    "signature": "(where: str, field: Any, value: Any, err: Exception, filled: Any, unread: set[str]) -> str | None"
+   },
+   "_type_has_unbound_pattern": {
+    "doc": "The same for the keys of a TypedDict, at any depth.",
+    "kind": "function",
+    "public": false,
+    "signature": "(annotation: Any, seen: tuple[Any, ...]=()) -> bool"
    },
    "fill": {
     "doc": "Build ``form`` from ``values``, or raise ``FormErrors`` with every refused field.",

@@ -461,7 +461,7 @@ class HookHost:
             try:
                 value = invoke_callable(func, instance, value)
             except Exception as err:
-                err.from_hook = True  # type: ignore[attr-defined]  # ``fill`` tells its text as it is
+                err.from_hook = True  # type: ignore[attr-defined]  # ``fill`` asks who raised it
                 raise
         return value
 

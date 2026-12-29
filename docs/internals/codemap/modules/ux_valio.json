@@ -152,6 +152,7 @@
    "EnumValidator",
    "ExpiryValidator",
    "FSSAIValidator",
+   "FieldError",
    "FloatValidator",
    "FormErrors",
    "GSTINValidator",
