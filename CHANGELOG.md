@@ -19,6 +19,10 @@
   (``x.members.0.role``). A check no longer changes the name of the shared
   validator.
 
+- A TypedDict inside a container whose items are not checked (``deque``,
+  ``OrderedDict``, ``Iterable``, a ``NamedTuple`` and similar) is a
+  ``TypeError`` when the class is defined.
+
 - Checks of nested types do less work: a union asks once per value, and the
   keys of a TypedDict are resolved once per class.
 

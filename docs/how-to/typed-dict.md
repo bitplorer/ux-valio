@@ -66,6 +66,10 @@ place (`team.members.0.email`). In a union, one member whose type and
 validators accept the value is enough. A tuple or set cannot be written
 to: a value that a hook in it changed is checked, not stored.
 
+In other containers (`deque`, `OrderedDict`, `Iterable`, a `NamedTuple`)
+the keys would not be checked, so the class definition raises a
+`TypeError`. Use a list, a tuple or a dict there.
+
 If the payload should be an object with ports and `post_set` persist,
 use a dataclass ([workflows](workflows.md)), not a TypedDict. TypedDict
 has no generated `__init__` field order for injecting a store — wrap it

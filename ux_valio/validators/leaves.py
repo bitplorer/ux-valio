@@ -13,6 +13,7 @@ from collections.abc import (
     Callable as AbcCallable,
     Collection,
     Container,
+    Iterable,
     Mapping,
     MutableMapping,
     MutableSequence,
@@ -227,7 +228,82 @@ def _annotated_store_type(annotation: Any) -> Any:
 @functools.lru_cache(maxsize=1024)
 def _read_hints(schema: Any) -> dict[str, Any]:
     """The keys of a TypedDict, resolved once. A failure is not kept."""
-    return get_type_hints(schema, include_extras=True)
+    hints = get_type_hints(schema, include_extras=True)
+    for hint in hints.values():
+        _find_typed_dicts(hint)
+    return hints
+
+
+def _find_typed_dicts(annotation: Any) -> list[Any]:
+    """The TypedDicts a value of this type can hold.
+
+    TypeError when one, or a validator, is where ``_KeyRules`` does not
+    look: its checks would be skipped without a word.
+    """
+    found: list[Any] = []
+    passed: set[Any] = set()
+
+    def walk(annotation: Any, holder: Any) -> None:
+        extras: tuple[Any, ...]
+        while True:
+            annotation, extras = _unwrap_field_annotation(annotation)
+            peeled = _peel_annotation(annotation)
+            if holder is not None and any(isinstance(extra, ValidateProperty) for extra in extras):
+                raise TypeError(f"validators inside {holder} would not run, use a list, tuple or dict")
+            if peeled is annotation or peeled is _PeelFail:
+                break
+            if (id(peeled), holder is None) in passed:  # a recursive ``type`` alias
+                return
+            passed.add((id(peeled), holder is None))
+            annotation = peeled
+        origin = get_origin(annotation) or annotation
+        args = get_args(annotation)
+        if isinstance(annotation, TypeVar):
+            args = annotation.__constraints__ or (annotation.__bound__,)
+        elif is_typeddict(origin):
+            if holder is not None:
+                raise TypeError(
+                    f"the keys of {origin.__name__} inside {holder} would not be checked, "
+                    "use a list, tuple or dict"
+                )
+            found.append(origin)
+            return
+        elif origin in (Union, types.UnionType, dict, Mapping, MutableMapping, *_ELEMENT_ORIGINS):
+            pass
+        elif isinstance(origin, type) and issubclass(origin, tuple) and hasattr(origin, "_fields"):
+            if origin in passed:
+                return
+            passed.add(origin)
+            holder = holder or origin.__name__
+            args = tuple(get_type_hints(origin, include_extras=True).values())
+        elif isinstance(origin, type) and issubclass(origin, (Iterable, Container)):
+            holder = holder or origin.__name__
+        else:
+            return  # a class, Literal, Callable: no items of its own
+        for arg in args:
+            walk(arg, holder)
+
+    walk(annotation, None)
+    return found
+
+
+def _reject_unreached_rules(annotation: Any) -> None:
+    """At bind: every TypedDict in the annotation can be checked.
+
+    A name that does not resolve yet is left to the first assignment, where
+    ``_read_hints`` asks again and the type door refuses the value.
+    """
+    passed: list[Any] = []
+    todo = [annotation]
+    while todo:
+        try:
+            schemas = _find_typed_dicts(todo.pop())
+            for schema in schemas:
+                if schema not in passed:
+                    passed.append(schema)
+                    todo.extend(_read_hints(schema).values())
+        except NameError:
+            continue
 
 
 def _typed_dict_match(value: Any, annotation: Any, seen: Any) -> bool:

@@ -83,6 +83,7 @@
    "tests/test_strict_values.py",
    "tests/test_typed_dict_schema.py",
    "tests/test_typed_facades.py",
+   "tests/test_unreached_rules.py",
    "tests/test_upi.py",
    "tests/test_validator_compose.py",
    "tests/test_validator_generic.py",

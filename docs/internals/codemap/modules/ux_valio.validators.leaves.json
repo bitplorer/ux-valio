@@ -348,6 +348,12 @@
     "public": false,
     "signature": "(typ: type, matcher: Any)"
    },
+   "_find_typed_dicts": {
+    "doc": "The TypedDicts a value of this type can hold.",
+    "kind": "function",
+    "public": false,
+    "signature": "(annotation: Any) -> list[Any]"
+   },
    "_isinstance_closed": {
     "doc": "",
     "kind": "function",
@@ -380,6 +386,12 @@
     "kind": "function",
     "public": false,
     "signature": "(schema: Any, key: str) -> Any"
+   },
+   "_reject_unreached_rules": {
+    "doc": "At bind: every TypedDict in the annotation can be checked.",
+    "kind": "function",
+    "public": false,
+    "signature": "(annotation: Any) -> None"
    },
    "_tuple_match": {
     "doc": "",

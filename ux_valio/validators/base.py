@@ -89,6 +89,9 @@ class ValidateProperty(HookHost, Property[T], ABC):
 
     def __set_name__(self, owner: type, name: str) -> None:
         super().__set_name__(owner, name)
+        from ux_valio.validators.leaves import _reject_unreached_rules
+
+        _reject_unreached_rules(self.annotation)
         self._closed_uses_owner = is_typeddict(owner)
         self._warm_closed(owner)
 
