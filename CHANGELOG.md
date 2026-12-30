@@ -31,8 +31,9 @@
   (``x.members.0.role``). A check no longer changes the name of the shared
   validator.
 
-- Checks of nested types do less work: a union asks once per value, and the
-  keys of a TypedDict are resolved once per class.
+- Checks of nested types do less work: a nested value that a TypedDict
+  refused is not asked again for the next member of a union, and the keys of
+  a TypedDict are resolved once per class.
 
 - CI runs on ubuntu, windows and macos. ``.gitattributes`` pins LF. One
   more job builds ``native/`` and runs the whole suite with it. Pushes run

@@ -294,9 +294,11 @@ class _KeyRules:
     def __init__(self, collect: bool) -> None:
         self.collect = collect
         self.written: list[tuple[Any, Any, Any]] = []
-        # Union member or error by value and place, so that a nested union is
-        # searched once. Holds the value and members, which keeps the ids unique.
-        self.found: dict[Any, tuple[Any, Any, Any, Any]] = {}
+        # Type answers for ``is_instance_of``. A union asks before its member writes.
+        self.seen: dict[Any, Any] = {}
+        # Values that a TypedDict refused, so that another union member does not
+        # ask again. The value is held: an id is only unique while it lives.
+        self.refused: dict[tuple[int, Any], Any] = {}
 
     def visit(
         self, value: Any, annotation: Any, label: Any, mapping: Any = None, place: Any = None, attr: Any = None
@@ -343,7 +345,11 @@ class _KeyRules:
             self._visit_union(value, args, label, mapping, place)
             return
         parts: list[tuple[Any, Any, Any]]  # key, annotation, class-body default
+        schema = None
         if is_typeddict(origin) and isinstance(value, Mapping):
+            schema = origin
+            if (id(value), schema) in self.refused:
+                raise ValueError(f"{label} is no valid {schema.__name__}")
             mapping = value
             hints = _read_hints(origin)
             parts = [(k, hint, _read_key_validator(origin, k)) for k, hint in hints.items() if k in value]
@@ -366,35 +372,27 @@ class _KeyRules:
             try:
                 self.visit(value[key], part, f"{label}.{key}" if label else key, mapping, (value, key), attr)
             except Exception as err:
+                if schema is not None:
+                    self.refused[id(value), schema] = value
                 continue_or_raise(self.collect, errors, err)
         raise_collected(errors, name=label)
 
     def _visit_union(self, value: Any, args: Any, label: Any, mapping: Any, place: Any) -> None:
         """One member whose type and rules accept the value is enough."""
-        key = (id(value), label, *map(id, args))
         first: Exception | None = None
-        members = args
-        if key in self.found:
-            _, _, member, first = self.found[key]
-            if first is not None:
-                raise first
-            members = (member,)
-        for arg in members:
-            if not is_instance_of(value, arg):
+        for arg in args:
+            if not is_instance_of(value, arg, self.seen):
                 continue
             mark = len(self.written)
             try:
                 self.visit(value, arg, label, mapping, place)
-                self.found[key] = (value, args, arg, None)
                 return
             except Exception as err:
                 first = first or err
                 while len(self.written) > mark:
-                    container, slot, old = self.written.pop()
-                    container[slot] = old
-        if first is not None:
-            self.found[key] = (value, args, None, first)
-            raise first
+                    container, key, old = self.written.pop()
+                    container[key] = old
+        raise first or TypeError(f"{label} fits no member of its type")
 
 
 def _validate_typed_dict(owner: Any, value: Any, annotation: Any = None) -> None:

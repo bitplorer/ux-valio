@@ -64,7 +64,9 @@ dict. So do `Annotated` validators inside the type of a key
 child TypedDict keeps the validators of its parent's keys. Errors name the
 place (`team.members.0.email`). In a union, one member whose type and
 validators accept the value is enough. A tuple or set cannot be written
-to: a value that a hook in it changed is checked, not stored.
+to: a value that a hook in it changed is checked, not stored. A hook that
+changes a nested dict or list returns a new one: answers about the old
+object are kept until the assignment ends.
 
 If the payload should be an object with ports and `post_set` persist,
 use a dataclass ([workflows](workflows.md)), not a TypedDict. TypedDict
