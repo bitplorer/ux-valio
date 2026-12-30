@@ -6,6 +6,7 @@
   ``FormErrors`` with every refused field and a sentence for a visitor.
   ``message=`` on a field sets the sentence, and a hook raises
   ``FieldError("...")``. The text of any other error is not shown.
+  ``True`` is refused where the type has ``int`` and not ``bool``.
 
 - A text over ``max_length`` or ``length`` is refused before ``pattern``
   runs on it.

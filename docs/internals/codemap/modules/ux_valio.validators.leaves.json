@@ -55,6 +55,7 @@
     "stdlib": [
      "__future__",
      "collections.abc",
+     "contextvars",
      "copy",
      "functools",
      "operator",
@@ -86,6 +87,7 @@
    "ReassignValidator",
    "RequiredValidator",
    "TypeValidator",
+   "fits_only_as_bool",
    "is_instance_of"
   ],
   "symbols": {
@@ -446,6 +448,12 @@
     "kind": "function",
     "public": false,
     "signature": "(owner: Any, value: Any, annotation: Any=None) -> None"
+   },
+   "fits_only_as_bool": {
+    "doc": "``value`` fits, but only because ``True`` or ``False`` in it counts as an ``int``.",
+    "kind": "function",
+    "public": true,
+    "signature": "(value: Any, annotation: Any) -> bool"
    },
    "is_instance_of": {
     "doc": "Value vs annotation at set. Twin of ``is_subclass_of`` (bind).",

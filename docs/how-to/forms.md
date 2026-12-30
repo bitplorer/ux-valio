@@ -67,6 +67,8 @@ contain the values.
 - A name that is no field is refused.
 - `fill` does not turn text into `int`, `float` or `bool`. Dates, `UUID`
   and `Decimal` take text, as always.
+- `True` is refused where the type has `int` and not `bool`, also inside a list, a dict or a
+  TypedDict, and before any hook runs. In your own code it is an `int`, as in Python.
 - `__post_init__` runs last. The text of its `FieldError` is `err.message`.
 - A nested object is a [TypedDict](typed-dict.md) field. An error inside
   it is told at the whole field.

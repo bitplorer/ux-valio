@@ -22,6 +22,7 @@ from collections.abc import (
     Sequence,
     Set as AbstractSet,
 )
+from contextvars import ContextVar
 from typing import Annotated, Any, Literal, TypeVar, Union, get_args, get_origin, get_type_hints, is_typeddict
 
 from ux_valio.errors import continue_or_raise, raise_collected
@@ -107,7 +108,13 @@ def _exact_type(typ: type, matcher: Any):
     return check
 
 
+# Set by ``fits_only_as_bool``: a JSON ``true`` is no number, but Python's ``bool`` is an ``int``.
+_BOOL_IS_NO_INT: ContextVar[bool] = ContextVar("bool_is_no_int", default=False)
+
+
 def _isinstance_closed(value: Any, target: Any) -> bool:
+    if target is int and isinstance(value, bool) and _BOOL_IS_NO_INT.get():
+        return False
     try:
         return isinstance(value, target)
     except TypeError:
@@ -199,6 +206,17 @@ def is_instance_of(value: Any, annotation: Any, seen: Any = None) -> bool:
     if is_typeddict(target):
         return _typed_dict_match(value, target, seen)
     return _isinstance_closed(value, target)
+
+
+def fits_only_as_bool(value: Any, annotation: Any) -> bool:
+    """``value`` fits, but only because ``True`` or ``False`` in it counts as an ``int``."""
+    token = _BOOL_IS_NO_INT.set(True)
+    try:
+        if is_instance_of(value, annotation):
+            return False
+    finally:
+        _BOOL_IS_NO_INT.reset(token)
+    return is_instance_of(value, annotation)
 
 
 def _unwrap_field_annotation(annotation: Any) -> tuple[Any, tuple[Any, ...]]:
