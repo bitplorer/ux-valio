@@ -70,9 +70,11 @@ A validator inside a type runs, or the class definition raises a
 `TypeError`. It runs in unions, lists, tuples, sets, dicts and
 TypedDicts. A type that carries a validator at any other place (`deque`,
 `Iterable`, a `NamedTuple`, a class that inherits from `list[Row]`)
-is refused. A name that is not defined yet is read with the next value. As
-long as it cannot be read (an import under `TYPE_CHECKING`), nothing is
-refused because of it.
+is refused. A name that is not defined yet is read with the next value. If
+it still cannot be read (an import under `TYPE_CHECKING`) and the rest of
+the type has a validator, the assignment raises a `NameError`. Without a
+validator in sight the assignment works, and a validator behind that name
+is not reported. `fill` always raises the `NameError`.
 
 A class of your own that is no collection, such as a store `Repo[Row]` or
 `class Users(Repo[Row])`, is allowed: the value is checked with

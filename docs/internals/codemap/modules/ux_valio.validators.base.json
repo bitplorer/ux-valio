@@ -167,7 +167,7 @@
      "_reject_unreached_rules": {
       "doc": "",
       "kind": "function",
-      "signature": "(self, owner: type) -> None"
+      "signature": "(self, owner: type, at_bind: bool=False) -> None"
      },
      "_run_post_delete": {
       "doc": "",

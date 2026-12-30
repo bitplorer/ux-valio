@@ -240,7 +240,8 @@ def test_a_composed_validator_runs_the_rules(validator):
 
 
 SHOP = """
-from typing import Annotated, NamedTuple, TypedDict, TYPE_CHECKING
+import typing
+from typing import Annotated, NamedTuple, NotRequired, TypedDict, TYPE_CHECKING
 from ux_valio import StringValidator
 if TYPE_CHECKING:
     from nowhere import Hidden
@@ -267,6 +268,15 @@ type RowAlias = frozenset[Rows]
 class HiddenAndRule(NamedTuple):
     x: "Hidden"
     row: Row
+class HiddenKey(TypedDict):
+    x: NotRequired["Hidden"]
+    y: "typing.NotThere"
+    role: str = StringValidator(max_length=4)
+class Text[T: str](TypedDict):
+    text: T
+class ShortText(Text["Short"]):
+    more: int
+Short = Annotated[str, StringValidator(max_length=4)]
 """
 
 
@@ -289,8 +299,9 @@ def test_a_quoted_name_is_read_in_its_own_module(shop):
         box.x = value = cls()
         assert box.x is value
     _bind(shop.Quoted)
-    for annotation in (shop.Rows, shop.RuleRepo, shop.RowAlias, shop.HiddenAndRule, Repo[shop.RuleRepo]):
-        with pytest.raises(TypeError, match="would not run"):
+    for annotation in (shop.Rows, shop.RuleRepo, shop.RowAlias, Repo[shop.RuleRepo], shop.ShortText,
+                       list[shop.ShortText], collections.deque[shop.ShortText]):
+        with pytest.raises(TypeError, match="^Owner.x: a rule .* would not run"):
             _bind(annotation)
 
 
@@ -304,6 +315,21 @@ def test_a_name_that_can_never_be_read_does_not_stop_an_assignment(shop):
         for _ in range(2):
             box.x = value
             assert box.x is value
+
+
+def test_a_name_that_can_never_be_read_next_to_a_rule_stops_the_assignment(shop):
+    row = {"y": 1, "role": "ok"}
+    for annotation, value in (
+        (shop.HiddenAndRule, shop.HiddenAndRule(1, {"role": "ok"})),
+        (collections.deque[shop.HiddenKey], collections.deque([row])),
+        (Iterable[shop.HiddenKey], [row]),
+        (_named_tuple(shop.HiddenKey), (row,)),
+        (list[shop.HiddenKey], [row]),
+    ):
+        box = _bind(annotation)
+        for _ in range(2):
+            with pytest.raises(NameError, match="^Owner.x: .*(Hidden|NotThere)"):
+                box.x = value
 
 
 def test_a_name_that_is_defined_later_is_read_with_the_first_value():

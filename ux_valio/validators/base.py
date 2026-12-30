@@ -92,18 +92,15 @@ class ValidateProperty(HookHost, Property[T], ABC):
 
     def __set_name__(self, owner: type, name: str) -> None:
         super().__set_name__(owner, name)
-        self._reject_unreached_rules(owner)
+        self._reject_unreached_rules(owner, at_bind=True)
         self._closed_uses_owner = is_typeddict(owner)
         self._warm_closed(owner)
 
-    def _reject_unreached_rules(self, owner: type) -> None:
+    def _reject_unreached_rules(self, owner: type, at_bind: bool = False) -> None:
         from ux_valio.validators.leaves import _reject_unreached_rules
 
-        try:
-            _reject_unreached_rules(self, owner)
-            self._unread_owner = None
-        except NameError:
-            self._unread_owner = owner  # asked again with the next value
+        read = _reject_unreached_rules(self, owner, at_bind)
+        self._unread_owner = None if read else owner  # asked again with the next value
 
     def __set__(self, obj: Any, value: Any) -> None:
         """Run the sealed set-phase list. A miss does not walk open MRO.

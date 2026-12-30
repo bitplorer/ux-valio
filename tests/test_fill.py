@@ -278,6 +278,22 @@ def test_the_rules_inside_a_type_count_too(annotation):
         read_fields(form)
 
 
+def test_a_form_with_a_name_that_cannot_be_read_is_asked_again():
+    class Waiting(TypedDict):
+        x: "_Later"
+        role: Annotated[str, StringValidator(max_length=4, debug=False)]
+
+    form = dataclass(type("One", (), {"__annotations__": {"x": Waiting | str}, "x": Validator()}))
+    with pytest.raises(NameError):
+        fill(form, {"x": "s"})
+    globals()["_Later"] = int
+    try:
+        with pytest.raises(TypeError, match="debug=False"):
+            fill(form, {"x": "s"})
+    finally:
+        del globals()["_Later"]
+
+
 @pytest.mark.parametrize("field_", [URLValidator(pattern="^zz+$"), SlugValidator(pattern="^zz+$")])
 def test_a_named_text_with_a_pattern_needs_a_bound_too(field_):
     form = dataclass(type("One", (), {"__annotations__": {"x": str}, "x": field_}))

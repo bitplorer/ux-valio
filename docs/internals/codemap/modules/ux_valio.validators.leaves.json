@@ -403,10 +403,10 @@
     "signature": "(rule: Any) -> list[Any]"
    },
    "_list_type_args": {
-    "doc": "The type arguments of a TypedDict and its bases. The rule check does not see them: a key has only the bound.",
+    "doc": "The type arguments of a TypedDict and its bases, each with the scope it was written in.",
     "kind": "function",
     "public": false,
-    "signature": "(annotation: Any) -> list[Any]"
+    "signature": "(annotation: Any, scope: Any) -> list[tuple[Any, Any]]"
    },
    "_mapping_match": {
     "doc": "",
@@ -454,22 +454,22 @@
     "signature": "(field: Any) -> list[Any]"
    },
    "_read_type_rules": {
-    "doc": "Every validator that a type carries, at any place. ``scope``: where the type was written.",
+    "doc": "Every validator that a type carries, at any place, and the names that cannot be read.",
     "kind": "function",
     "public": false,
-    "signature": "(annotation: Any, scope: Any, missing: list[NameError]) -> list[Any]"
+    "signature": "(annotation: Any, scope: Any) -> tuple[list[Any], list[NameError]]"
    },
    "_reject_unreached": {
     "doc": "TypeError for a rule at a place that ``_KeyRules._descend`` does not visit.",
     "kind": "function",
     "public": false,
-    "signature": "(annotation: Any, scope: Any, passed: dict[int, Any], missing: list[NameError]) -> None"
+    "signature": "(annotation: Any, scope: Any, where: str, passed: dict[int, Any]) -> None"
    },
    "_reject_unreached_rules": {
-    "doc": "TypeError if a rule in the type of the field would not run. NameError if a name cannot be read yet.",
+    "doc": "TypeError if a rule in the type of the field would not run. False if the type cannot be read yet.",
     "kind": "function",
     "public": false,
-    "signature": "(field: Any, owner: type) -> None"
+    "signature": "(field: Any, owner: type, at_bind: bool) -> bool"
    },
    "_tuple_match": {
     "doc": "",
