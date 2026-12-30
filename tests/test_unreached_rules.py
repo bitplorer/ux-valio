@@ -332,6 +332,25 @@ def test_a_name_that_can_never_be_read_next_to_a_rule_stops_the_assignment(shop)
                 box.x = value
 
 
+def test_a_later_name_in_the_type_of_a_validator_in_the_type():
+    class Later(TypedDict):
+        row: "_Later"
+
+    boxes = [_bind(Annotated[Any, Validator[inner]()]) for inner in (Later, collections.deque[Later])]
+    for box in boxes:
+        with pytest.raises(NameError, match="^Owner.x: .*_Later"):
+            box.x = {}
+    globals()["_Later"] = Row
+    try:
+        boxes[0].x = {"row": {"role": "ok"}}
+        with pytest.raises(ValueError, match="maximum length 4"):
+            boxes[0].x = {"row": {"role": "too long"}}
+        with pytest.raises(TypeError, match="would not run"):
+            boxes[1].x = collections.deque()
+    finally:
+        del globals()["_Later"]
+
+
 def test_a_name_that_is_defined_later_is_read_with_the_first_value():
     class InDict(TypedDict):
         rows: "collections.deque[_Later]"
