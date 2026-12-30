@@ -290,6 +290,7 @@ def _list_type_args(annotation: Any, scope: Any) -> list[tuple[Any, Any]]:
             args += _list_type_args(base, schema)
     return args
 
+
 def _is_opaque(origin: Any) -> bool:
     """A class that is no collection, such as a store: its type arguments say what it handles, not what it holds.
 
@@ -338,7 +339,9 @@ def _read_type_rules(annotation: Any, scope: Any) -> tuple[list[Any], list[NameE
             if origin in _WITHOUT_ITEMS:
                 continue
             for extra in getattr(annotation, "__metadata__", ()):
-                found += _list_rules(extra) if isinstance(extra, ValidateProperty) else []
+                if isinstance(extra, ValidateProperty):
+                    found += _list_rules(extra)
+                    todo += [(part, scope, inside) for part in _read_run_types(extra)]
             args = get_args(annotation)
             parts = [_peel_annotation(annotation), _peel_annotation(origin), *(args[:1] if origin is Annotated else args)]
             if isinstance(annotation, TypeVar):
@@ -425,6 +428,7 @@ def _reject_unreached_rules(field: Any, owner: type, at_bind: bool) -> bool:
     if not is_typeddict(owner) and {id(rule) for rule in in_written} - {id(rule) for rule in in_run}:
         raise TypeError(f"{where}: {type(field).__name__} does not run the rules in the type, use Validator()")
     return True
+
 
 def _typed_dict_match(value: Any, annotation: Any, seen: Any) -> bool:
     """Mapping vs TypedDict using the metaclass keys, not a second parser.
