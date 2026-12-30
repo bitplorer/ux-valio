@@ -3,7 +3,7 @@
 
 import inspect
 from dataclasses import dataclass
-from typing import Annotated, TypedDict
+from typing import Annotated, Mapping, Optional, Sequence, TypedDict
 
 import pytest
 
@@ -289,3 +289,106 @@ def test_typeddict_validator():
     assert Box(person={"name": "Ada"}).person["name"] == "Ada"
     with pytest.raises(ValueError, match="digits"):
         Box(person={"name": "Ada1"})
+
+
+class Member(TypedDict):
+    role: str = StringValidator(max_length=4)
+    mail: Annotated[str, StringValidator(max_length=4)] | None
+
+    @role.pre_validate
+    def strip_role(self, value):
+        return value.strip()
+
+
+class Lead(Member):
+    level: int
+
+
+class Team(TypedDict):
+    members: list[Member]
+    tags: list[Annotated[str, StringValidator(max_length=4)]]
+
+
+class Named(TypedDict):
+    role: str = StringValidator(max_length=9)
+    mail: str | None
+
+    @role.pre_validate
+    def upper_role(self, value):
+        return value.upper()
+
+
+type Members = list[Member]
+
+
+def _bind(annotation, **kwargs):
+    owner = type("Owner", (), {"__annotations__": {"x": annotation}, "x": Validator(**kwargs)})
+    return owner()
+
+
+def _member(role=" boss ", mail=None):
+    return {"role": role, "mail": mail}
+
+
+@pytest.mark.parametrize(
+    "annotation, wrap, label",
+    [
+        (Member, lambda m: m, "x.role"),
+        (Member | None, lambda m: m, "x.role"),
+        (Optional[Member], lambda m: m, "x.role"),
+        (int | list[Member], lambda m: [m], "x.0.role"),
+        (list[Member], lambda m: [_member(), m], "x.1.role"),
+        (Sequence[Member | None], lambda m: [None, m], "x.1.role"),
+        (dict[str, Member], lambda m: {"a": m}, "x.a.role"),
+        (Mapping[str, list[Member]], lambda m: {"a": [m]}, "x.a.0.role"),
+        (tuple[int, Member], lambda m: (1, m), "x.1.role"),
+        (tuple[Member, ...], lambda m: (m,), "x.0.role"),
+        (Members, lambda m: [m], "x.0.role"),
+        (Annotated[list[Member], "note"], lambda m: [m], "x.0.role"),
+        (Team, lambda m: {"members": [m], "tags": []}, "x.members.0.role"),
+        (Lead, lambda m: {**m, "level": 1}, "x.role"),
+    ],
+)
+def test_key_rules_run_wherever_the_type_holds_a_typeddict(annotation, wrap, label):
+    box = _bind(annotation)
+    box.x = wrap(_member())
+    assert "' boss '" not in str(box.x) and "'boss'" in str(box.x)
+    with pytest.raises(ValueError, match=f"^{label} "):
+        box.x = wrap(_member(role="too long"))
+
+
+def test_a_rule_inside_the_type_of_a_key_runs():
+    with pytest.raises(ValueError, match="^x.mail "):
+        _bind(Member).x = _member(mail="too long")
+    with pytest.raises(ValueError, match="^x.tags.1 "):
+        _bind(Team).x = {"members": [], "tags": ["ok", "too long"]}
+
+
+def test_a_union_takes_the_member_whose_rules_accept_the_value():
+    box = _bind(Member | Named)
+    box.x = _member(role=" six ")
+    assert box.x["role"] == "six"
+    box.x = _member(role=" sixsix ")
+    assert box.x["role"] == " SIXSIX "
+    with pytest.raises(ValueError):
+        box.x = _member(role="longer than nine")
+
+
+def test_all_failures_in_a_list_are_collected():
+    with pytest.raises(ValidationErrors) as caught:
+        _bind(list[Member]).x = [_member(role="too long"), _member(), _member(role="too long")]
+    assert [str(err).split()[0] for err in caught.value.errors] == ["x.0.role", "x.2.role"]
+
+
+def test_a_check_leaves_the_name_of_the_shared_validator_alone():
+    seen = []
+
+    class Row(TypedDict):
+        role: str = StringValidator()
+
+        @role.validator
+        def see(self, value):
+            seen.append(Row.__dict__["role"].name)
+
+    _bind(Row).x = {"role": "a"}
+    assert seen == ["role"]
