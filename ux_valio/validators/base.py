@@ -56,7 +56,7 @@ def _annotation_accepts(annotation: Any, value: Any) -> bool:
     return checker(value, annotation)
 
 
-def _run_typed_dict_check(owner: Any, value: Any) -> None:
+def _run_typed_dict_check(owner: Any, value: Any, instance: Any = None) -> None:
     """TypedDict key walk. Loads ``_validate_typed_dict`` at most once.
 
     ``leaves`` imports this module (cycle), and binds the walker at its
@@ -69,7 +69,7 @@ def _run_typed_dict_check(owner: Any, value: Any) -> None:
 
         _register_typed_dict_checker(_validate_typed_dict)
         fn = _validate_typed_dict
-    fn(owner, value)
+    fn(owner, value, instance=instance)
 
 
 class ValidateProperty(HookHost, Property[T], ABC):
@@ -84,16 +84,26 @@ class ValidateProperty(HookHost, Property[T], ABC):
     still this descriptor. mypy honors this via ``ux_valio.mypy_plugin``.
     """
 
+    _runs_type_rules = False  # True: ``validate`` calls ``_validate_type``
+    _unread_owner: type | None = None  # its types had a name that was not defined yet
+
     if TYPE_CHECKING:
         def __new__(cls, *args: Any, **kwargs: Any) -> Any: ...
 
     def __set_name__(self, owner: type, name: str) -> None:
         super().__set_name__(owner, name)
-        from ux_valio.validators.leaves import _reject_unreached_rules
-
-        _reject_unreached_rules(self.annotation)
+        try:
+            self._reject_unreached_rules(owner)
+        except NameError:
+            self._unread_owner = owner  # asked again with the first value
         self._closed_uses_owner = is_typeddict(owner)
         self._warm_closed(owner)
+
+    def _reject_unreached_rules(self, owner: type) -> None:
+        from ux_valio.validators.leaves import _reject_unreached_rules
+
+        _reject_unreached_rules(self, owner)
+        self._unread_owner = None
 
     def __set__(self, obj: Any, value: Any) -> None:
         """Run the sealed set-phase list. A miss does not walk open MRO.
@@ -111,6 +121,8 @@ class ValidateProperty(HookHost, Property[T], ABC):
 
     def _run_pre_set(self, obj: Any, value: Any) -> Any:
         self._take_subscript_annotation()
+        if self._unread_owner is not None:
+            self._reject_unreached_rules(self._unread_owner)
         self._notify_pre_set(obj)
         value = self._pre_validate(obj, value)
         self.validate(instance=obj, value=value)
@@ -141,7 +153,7 @@ class ValidateProperty(HookHost, Property[T], ABC):
             and not is_typeddict(annotation)
         ):
             return
-        _run_typed_dict_check(self, value)
+        _run_typed_dict_check(self, value, instance)
 
     def _reject_store_type_mismatch(self, value: Any) -> None:
         """Annotation is a store invariant: post_validate cannot smuggle a bad type.
@@ -347,6 +359,8 @@ class _Of(ValidateProperty):
 
 
 class AllOf(_Of):
+    _runs_type_rules = True
+
     def validate(self, instance: Any = None, value: Any = None) -> None:
         run_steps(
             (

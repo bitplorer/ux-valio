@@ -20,6 +20,7 @@
    "tests/test_pattern_package.py",
    "tests/test_sealed_hangs.py",
    "tests/test_typed_dict_schema.py",
+   "tests/test_unreached_rules.py",
    "tests/test_validator_compose.py",
    "tests/typing/field_str.py"
   ],
@@ -70,6 +71,7 @@
   "imports_internal": {
    "function_level": [],
    "module_level": [
+    "ux_valio.descriptor",
     "ux_valio.errors",
     "ux_valio.pattern",
     "ux_valio.validators.base",
@@ -380,23 +382,29 @@
     "public": false,
     "signature": "(typ: type, matcher: Any)"
    },
-   "_find_typed_dicts": {
-    "doc": "The TypedDicts a value of this type can hold.",
-    "kind": "function",
-    "public": false,
-    "signature": "(annotation: Any) -> list[Any]"
-   },
    "_isinstance_closed": {
     "doc": "",
     "kind": "function",
     "public": false,
     "signature": "(value: Any, target: Any) -> bool"
    },
+   "_list_rules": {
+    "doc": "The validator, and those that it is composed of.",
+    "kind": "function",
+    "public": false,
+    "signature": "(rule: Any) -> list[Any]"
+   },
    "_mapping_match": {
     "doc": "",
     "kind": "function",
     "public": false,
     "signature": "(value: Any, args: tuple[Any, ...], seen: Any) -> bool"
+   },
+   "_open_annotation": {
+    "doc": "The type below aliases, ``Annotated`` and a TypeVar, and the validators on the way.",
+    "kind": "function",
+    "public": false,
+    "signature": "(annotation: Any) -> tuple[Any, list[Any]]"
    },
    "_peel_annotation": {
     "doc": "",
@@ -419,11 +427,29 @@
     "public": false,
     "signature": "(schema: Any, key: str) -> Any"
    },
-   "_reject_unreached_rules": {
-    "doc": "At bind: every TypedDict in the annotation can be checked.",
+   "_read_run_types": {
+    "doc": "The types whose rules run when ``field`` checks a value.",
     "kind": "function",
     "public": false,
-    "signature": "(annotation: Any) -> None"
+    "signature": "(field: Any) -> list[Any]"
+   },
+   "_read_type_rules": {
+    "doc": "Every validator that a type carries, at any place. ``scope``: the class whose module has quoted names.",
+    "kind": "function",
+    "public": false,
+    "signature": "(annotation: Any, scope: Any) -> list[Any]"
+   },
+   "_reject_unreached": {
+    "doc": "TypeError for a rule at a place that ``_KeyRules._descend`` does not visit.",
+    "kind": "function",
+    "public": false,
+    "signature": "(annotation: Any, scope: Any, passed: dict[int, Any]) -> None"
+   },
+   "_reject_unreached_rules": {
+    "doc": "At bind: each rule in the type of the field runs, or TypeError. NameError if a name comes later.",
+    "kind": "function",
+    "public": false,
+    "signature": "(field: Any, owner: type) -> None"
    },
    "_tuple_match": {
     "doc": "",
@@ -444,10 +470,10 @@
     "signature": "(annotation: Any) -> tuple[Any, tuple[Any, ...]]"
    },
    "_validate_typed_dict": {
-    "doc": "Run key validators on every TypedDict in the value.",
+    "doc": "Run the validators inside the type: on the keys of a TypedDict, and in ``Annotated``.",
     "kind": "function",
     "public": false,
-    "signature": "(owner: Any, value: Any, annotation: Any=None) -> None"
+    "signature": "(owner: Any, value: Any, annotation: Any=None, instance: Any=None) -> None"
    },
    "fits_only_as_bool": {
     "doc": "``value`` fits, but only because ``True`` or ``False`` in it counts as an ``int``.",

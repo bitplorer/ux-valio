@@ -1,21 +1,24 @@
 # SPDX-License-Identifier: MIT
-"""A key rule that could not run is refused when the class is defined."""
+"""A rule inside a type runs, or the class definition refuses it. It is never skipped."""
 
 import collections
-from collections.abc import Callable, Container, Iterable, Iterator, Reversible
-from typing import Annotated, Any, Literal, NamedTuple, TypedDict
+import itertools
+from collections.abc import AsyncIterator, Callable, Container, Iterable, Mapping, Sequence
+from typing import Annotated, Any, Generic, Literal, NamedTuple, NewType, TypeAliasType, TypedDict, TypeVar
 
 import pytest
 
-from ux_valio import StringValidator, Validator
+from ux_valio import IntegerValidator, RequiredValidator, StringValidator, Validator
+
+Short = Annotated[str, StringValidator(max_length=4)]
 
 
 class Row(TypedDict):
     role: str = StringValidator(max_length=4)
 
 
-class Pair(NamedTuple):
-    row: Row
+class Plain(TypedDict):
+    role: str
 
 
 class Point(NamedTuple):
@@ -23,69 +26,187 @@ class Point(NamedTuple):
     next: "Point | None" = None
 
 
-class InRow(TypedDict):
-    rows: collections.deque[Row]
-
-
-class Rules(TypedDict):
-    tags: collections.deque[Annotated[str, StringValidator(max_length=4)]]
-
-
 class Rows(list[int]):
     pass
 
 
+class Tree(list["Tree"]):
+    pass
+
+
+class Box[T]:
+    pass
+
+
+class Item[T: Mapping](TypedDict):
+    item: T
+
+
+class Pair[T](NamedTuple):
+    item: T
+
+
 type Nested = list[Nested] | Row
+type Listed[T] = list[T]
 type Deep = collections.deque[Deep] | int
 
 
-def _bind(annotation):
-    return type("Owner", (), {"__annotations__": {"x": annotation}, "x": Validator()})()
+def _bind(annotation, validator=None):
+    field = Validator() if validator is None else validator
+    return type("Owner", (), {"__annotations__": {"x": annotation}, "x": field})()
+
+
+def _named_tuple(inner):
+    return NamedTuple("Named", [("item", inner)])
+
+
+def _typed_dict(inner):
+    return TypedDict("Outer", {"item": inner})
+
+
+def _subclass(inner):
+    return type("Items", (list,), {"__orig_bases__": (list[inner],)})
+
+
+def _type_var(inner):
+    return TypeVar("T", bound=inner)
+
+
+# name: type around a type, value around a value, whether its rules run
+SHAPES = {
+    "alias": (lambda t: TypeAliasType("Alias", t), lambda v: v, True),
+    "dict": (lambda t: dict[str, t], lambda v: {"a": v}, True),
+    "list": (lambda t: list[t], lambda v: [v], True),
+    "mapping": (lambda t: Mapping[str, t], lambda v: {"a": v}, True),
+    "new type": (lambda t: NewType("New", t), lambda v: v, True),
+    "optional": (lambda t: t | None, lambda v: v, True),
+    "sequence": (lambda t: Sequence[t], lambda v: [v], True),
+    "tuple": (lambda t: tuple[int, t], lambda v: (1, v), True),
+    "tuple of any length": (lambda t: tuple[t, ...], lambda v: (v,), True),
+    "type variable": (_type_var, lambda v: v, True),
+    "typed dict": (_typed_dict, lambda v: {"item": v}, True),
+    "deque": (lambda t: collections.deque[t], lambda v: collections.deque([v]), False),
+    "iterable": (lambda t: Iterable[t], lambda v: [v], False),
+    "named tuple": (_named_tuple, lambda v: (v,), False),
+    "ordered dict": (lambda t: collections.OrderedDict[str, t], lambda v: collections.OrderedDict(a=v), False),
+    "subclass": (_subclass, lambda v: [v], False),
+}
+
+
+NESTED = [names for depth in range(3) for names in itertools.product(SHAPES, repeat=depth)]
+
+
+@pytest.mark.parametrize("names", NESTED, ids="-".join)
+def test_a_rule_runs_or_is_refused_at_bind(names):
+    for annotation, good, bad in ((Short, "ok", "too long"), (Row, {"role": "ok"}, {"role": "too long"})):
+        for name in names:
+            annotation, good, bad = SHAPES[name][0](annotation), SHAPES[name][1](good), SHAPES[name][1](bad)
+        if not all(SHAPES[name][2] for name in names):
+            with pytest.raises(TypeError, match="would not run"):
+                _bind(annotation)
+            continue
+        box = _bind(annotation)
+        box.x = good
+        assert box.x == good
+        with pytest.raises(ValueError, match="maximum length 4"):
+            box.x = bad
 
 
 @pytest.mark.parametrize(
     "annotation",
     [
-        collections.deque[Row],
-        collections.OrderedDict[str, Row],
-        collections.defaultdict[str, list[Row]],
-        collections.ChainMap[str, Row],
-        Iterable[Row],
-        Iterator[Row],
-        Reversible[Row],
-        Container[Row],
-        list[collections.deque[Row] | None],
-        Pair,
-        list[Pair],
-        InRow,
-        dict[str, InRow],
-        Rules,
+        AsyncIterator[Row], Container[Row], Box[Row], Item[Row], Pair[Row], Listed[Row],
+        collections.ChainMap[str, Row], list[collections.deque["Row"]],
+        Annotated[Any, Validator[collections.deque[Row]]()],
     ],
 )
-def test_a_rule_that_cannot_run_is_refused_at_bind(annotation):
-    with pytest.raises(TypeError, match="use a list, tuple or dict"):
+def test_other_places_are_refused_at_bind(annotation):
+    with pytest.raises(TypeError, match="would not run"):
         _bind(annotation)
 
 
 @pytest.mark.parametrize(
     "annotation",
     [
-        Any, Row, list[Row], tuple[Row, int], dict[str, Row | None], Nested, Deep, Rows, Point,
-        collections.deque[int], Iterable[str], Callable[[Row], Row], type[int], Literal["a"], str,
+        Any, Nested, Deep, Rows, Tree, Point, Plain, Box[int], collections.deque[Plain], Iterable[str],
+        Callable[[Row], Row], type[Row], type[int], Literal["a"], str, Generic,
     ],
 )
-def test_other_types_bind(annotation):
+def test_types_without_a_lost_rule_bind(annotation):
     _bind(annotation)
 
 
-def test_a_name_that_is_defined_later_is_refused_at_the_first_value():
-    class Late(TypedDict):
+def test_a_type_parameter_whose_bound_names_itself():
+    def of[T: list[T]](): ...
+
+    box = _bind(of.__type_params__[0])
+    box.x = [[]]
+    assert box.x == [[]]
+
+
+@pytest.mark.parametrize(
+    "annotation, validator",
+    [
+        (Row, lambda: Validator[dict]()),
+        (Row, lambda: RequiredValidator()),
+        (Row, lambda: Validator[dict]() | Validator[list]()),
+        (None, lambda: Validator[collections.deque[Row]]() & Validator()),
+        (None, lambda: Validator[Iterable[Row]]() | IntegerValidator()),
+    ],
+)
+def test_a_validator_that_does_not_run_the_rules_is_refused(annotation, validator):
+    with pytest.raises(TypeError, match="not run"):
+        _bind(annotation, validator())
+
+
+def test_a_key_runs_the_rules_of_its_type_with_any_validator():
+    class Outer(TypedDict):
+        row: Row = RequiredValidator()
+
+    box = _bind(Outer)
+    box.x = {"row": {"role": "ok"}}
+    with pytest.raises(ValueError):
+        box.x = {"row": {"role": "too long"}}
+
+
+@pytest.mark.parametrize("validator", [lambda: Validator[Row]() | Validator[int](), lambda: Validator() & RequiredValidator()])
+def test_a_composed_validator_runs_the_rules(validator):
+    box = _bind(Row, validator())
+    box.x = {"role": "ok"}
+    with pytest.raises(ValueError):
+        box.x = {"role": "too long"}
+
+
+def test_a_name_that_is_defined_later_is_read_with_the_first_value():
+    class InDict(TypedDict):
         rows: "collections.deque[_Later]"
 
-    box = _bind(Late)
+    class InTuple(NamedTuple):
+        row: "_Later"
+
+    type InAlias = collections.deque[_Later]
+    boxes = [_bind(annotation) for annotation in (InDict, InTuple, InAlias, list[InTuple])]
+    with pytest.raises(NameError):
+        boxes[2].x = collections.deque()
     globals()["_Later"] = Row
     try:
-        with pytest.raises(TypeError):
-            box.x = {"rows": collections.deque()}
+        for box in boxes:
+            for _ in range(2):
+                with pytest.raises(TypeError, match="would not run"):
+                    box.x = collections.deque()
     finally:
         del globals()["_Later"]
+
+
+def test_a_rule_on_the_field_itself_cannot_change_the_value():
+    class Lower(StringValidator):
+        def _pre_validate(self, instance, value):
+            return value.lower()
+
+    box = _bind(Annotated[str, Lower()])
+    box.x = "ok"
+    with pytest.raises(TypeError, match="make it the default of the field"):
+        box.x = "OK"
+    box = _bind(list[Annotated[str, Lower()]])
+    box.x = ["OK"]
+    assert box.x == ["ok"]

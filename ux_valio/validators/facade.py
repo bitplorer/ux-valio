@@ -123,6 +123,7 @@ class Validator(ValidateProperty[T]):
     """
 
     validation_path = ValidationPath(DEFAULT_PATH_UNITS)
+    _runs_type_rules = True
 
     def __init__(
         self,

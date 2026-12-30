@@ -32,9 +32,12 @@
   (``x.members.0.role``). A check no longer changes the name of the shared
   validator.
 
-- A TypedDict inside a container whose items are not checked (``deque``,
-  ``OrderedDict``, ``Iterable``, a ``NamedTuple`` and similar) is a
-  ``TypeError`` when the class is defined.
+- A validator inside the type of a field runs, or the class definition is a
+  ``TypeError``; it is never skipped. New places that run: ``Annotated`` on a
+  field of an ordinary class, also inside a list, tuple, set, dict or union.
+  Refused: any other type that carries a validator (``deque``, ``Iterable``,
+  a ``NamedTuple``, a generic class and so on), and a field validator that
+  does not run the validators of the type.
 
 - Checks of nested types do less work: in one assignment a TypedDict checks
   a nested value once, also if several members of a union ask, and its keys

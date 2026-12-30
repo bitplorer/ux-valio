@@ -66,9 +66,18 @@ place (`team.members.0.email`). In a union, one member whose type and
 validators accept the value is enough. A tuple or set cannot be written
 to: a value that a hook in it changed is checked, not stored.
 
-In other containers (`deque`, `OrderedDict`, `Iterable`, a `NamedTuple`)
-the keys would not be checked, so the class definition raises a
-`TypeError`. Use a list, a tuple or a dict there.
+A validator inside a type runs, or the class definition raises a
+`TypeError`. It runs in unions, lists, tuples, sets, dicts and
+TypedDicts. A type that carries a validator at any other place (`deque`,
+`Iterable`, a `NamedTuple`, a class that inherits from `list[Row]`, a
+generic class) is refused. A name that is not defined yet is read with the
+first value.
+
+`Annotated` works on a field of an ordinary class too:
+`tags: list[Annotated[str, StringValidator(max_length=9)]] = Validator()`.
+A hook then gets the object as `self`. Directly on the field
+(`name: Annotated[str, ...]`) the validator only checks. If it changes the
+value, that is a `TypeError`: make it the default of the field instead.
 
 In one assignment a TypedDict checks a nested value once, also if several
 members of a union ask, so its hooks run once for it. A hook that changes

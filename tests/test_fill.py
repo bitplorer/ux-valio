@@ -262,7 +262,6 @@ class Saving(TypedDict):
 
 type Code = Annotated[str, StringValidator(pattern="^a+$")]
 type Alias = Row
-type Boxed[T] = list[T]
 Named = NewType("Named", Row)
 
 
@@ -271,7 +270,7 @@ class ByAlias(TypedDict):
 
 
 @pytest.mark.parametrize("annotation", [
-    Row, Bodied, Child, ByAlias, Alias, Named, Boxed[Row], list[Alias], dict[str, Row] | None, tuple[Row, ...], Saving,
+    Row, Bodied, Child, ByAlias, Alias, Named, list[Alias], dict[str, Row] | None, tuple[Row, ...], Saving,
 ])
 def test_the_rules_inside_a_type_count_too(annotation):
     form = dataclass(type("One", (), {"__annotations__": {"x": annotation}, "x": Validator()}))
