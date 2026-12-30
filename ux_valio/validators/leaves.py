@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import copy
 import functools
+import operator
 import re
 import types
 import typing
@@ -283,6 +284,27 @@ def _read_key_validator(schema: Any, key: str) -> Any:
     return None
 
 
+class _Visit:
+    """What the rules did to one container: ``changed`` keys, None if refused."""
+
+    __slots__ = ("value", "keys", "items", "inner", "changed")
+
+    def __init__(self, value: Any) -> None:
+        self.value = value
+        self.keys, self.items = self.read()
+        self.inner: list[_Visit] = []
+        self.changed: list[tuple[Any, Any]] | None = None
+
+    def read(self) -> tuple[list[Any], list[Any]]:
+        if isinstance(self.value, Mapping):
+            return list(self.value), [self.value[key] for key in self.value]
+        return list(range(len(self.value))), list(self.value)
+
+    def is_as_before(self) -> bool:
+        keys, items = self.read()
+        return keys == self.keys and all(map(operator.is_, items, self.items))
+
+
 class _KeyRules:
     """Run the validators of TypedDict keys, wherever the annotation has them.
 
@@ -296,9 +318,11 @@ class _KeyRules:
         self.written: list[tuple[Any, Any, Any]] = []
         # Type answers for ``is_instance_of``. A union asks before its member writes.
         self.seen: dict[Any, Any] = {}
-        # Values that a TypedDict refused, so that another union member does not
-        # ask again. The value is held: an id is only unique while it lives.
-        self.refused: dict[tuple[int, Any], Any] = {}
+        # A TypedDict answers once for a value, whatever union members ask. Its
+        # rules see nothing outside of it. Holds the value: an id is only unique
+        # while it lives.
+        self.known: dict[tuple[int, Any], _Visit] = {}
+        self.visits: list[_Visit] = []  # accepted, in the container that is visited now
 
     def visit(
         self, value: Any, annotation: Any, label: Any, mapping: Any = None, place: Any = None, attr: Any = None
@@ -348,8 +372,11 @@ class _KeyRules:
         schema = None
         if is_typeddict(origin) and isinstance(value, Mapping):
             schema = origin
-            if (id(value), schema) in self.refused:
+            known = self.known.get((id(value), schema))
+            if known is not None and known.changed is None:
                 raise ValueError(f"{label} is no valid {schema.__name__}")
+            if known is not None and self._write_again(known):
+                return
             mapping = value
             hints = _read_hints(origin)
             parts = [(k, hint, _read_key_validator(origin, k)) for k, hint in hints.items() if k in value]
@@ -368,14 +395,38 @@ class _KeyRules:
         else:
             return
         errors: list[BaseException] = []
-        for key, part, attr in parts:
-            try:
-                self.visit(value[key], part, f"{label}.{key}" if label else key, mapping, (value, key), attr)
-            except Exception as err:
-                if schema is not None:
-                    self.refused[id(value), schema] = value
-                continue_or_raise(self.collect, errors, err)
+        outer, visit = self.visits, _Visit(value)
+        self.visits = visit.inner
+        if schema is not None:
+            self.known[id(value), schema] = visit
+        try:
+            for key, part, attr in parts:
+                try:
+                    self.visit(value[key], part, f"{label}.{key}" if label else key, mapping, (value, key), attr)
+                except Exception as err:
+                    continue_or_raise(self.collect, errors, err)
+        finally:
+            self.visits = outer
         raise_collected(errors, name=label)
+        now = dict(zip(*visit.read()))
+        visit.changed = [
+            (key, now[key]) for key, old in zip(visit.keys, visit.items) if key in now and now[key] is not old
+        ]
+        outer.append(visit)
+
+    def _write_again(self, known: _Visit) -> bool:
+        """After a roll back: the accepted writes. False if a hook changed the value since."""
+        visits = [known]
+        for visit in visits:  # grows
+            if not visit.is_as_before():
+                return False
+            visits += visit.inner
+        for visit in visits:
+            for key, new in visit.changed or ():
+                self.written.append((visit.value, key, visit.value[key]))
+                visit.value[key] = new
+        self.visits.append(known)
+        return True
 
     def _visit_union(self, value: Any, args: Any, label: Any, mapping: Any, place: Any) -> None:
         """One member whose type and rules accept the value is enough."""
@@ -383,12 +434,13 @@ class _KeyRules:
         for arg in args:
             if not is_instance_of(value, arg, self.seen):
                 continue
-            mark = len(self.written)
+            mark, accepted = len(self.written), len(self.visits)
             try:
                 self.visit(value, arg, label, mapping, place)
                 return
             except Exception as err:
                 first = first or err
+                del self.visits[accepted:]
                 while len(self.written) > mark:
                     container, key, old = self.written.pop()
                     container[key] = old

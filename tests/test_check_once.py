@@ -93,6 +93,47 @@ class Whole(TypedDict):
     price: Price
 
 
+class Kind(Validator):
+    def __init__(self, kind):
+        super().__init__()
+        self.kind = kind
+
+    def validate(self, instance=None, value=None):
+        calls.append(value)
+        if value["kind"] != self.kind:
+            raise ValueError("another kind")
+
+
+class Cat(TypedDict):
+    kind: str = StringValidator(max_length=4)
+    child: "Annotated[Cat, Kind('cat')] | Annotated[Dog, Kind('dog')] | None"
+
+
+class Dog(TypedDict):
+    kind: str = StringValidator(max_length=4)
+    child: "Annotated[Cat, Kind('cat')] | Annotated[Dog, Kind('dog')] | None"
+
+
+class ShortRow(TypedDict):
+    role: str = StringValidator(max_length=4)
+    rows: "list[ShortRow] | list[LongRow]"
+
+    @role.pre_validate
+    def strip(self, value):
+        _count(value)
+        return value.strip()
+
+
+class LongRow(TypedDict):
+    role: str = StringValidator(max_length=9)
+    rows: "list[ShortRow] | list[LongRow]"
+
+    @role.pre_validate
+    def strip(self, value):
+        _count(value)
+        return value.strip()
+
+
 def _nest(key, outer, last, depth=DEPTH, **more):
     value = {key: last, "child": None, **more}
     for _ in range(depth):
@@ -131,6 +172,25 @@ def test_types_inside_a_rule_check_are_not_asked_at_every_level():
         counts.append(len(calls))
         assert len(calls) < 1000
     assert counts[1] < 5 * counts[0]
+
+
+def test_members_that_have_a_rule_of_their_own():
+    for depth in (DEPTH, 2 * DEPTH):
+        assert _set(Cat | Dog, _nest("kind", "dog", "dog", depth))
+        assert len(calls) < 10 * depth
+
+
+def test_a_value_accepted_before_a_roll_back_keeps_what_its_rules_wrote():
+    for depth in (DEPTH, 2 * DEPTH):
+        value = {"role": " ok ", "rows": []}
+        for _ in range(depth):
+            value = {"role": " ok ", "rows": [value, {"role": "longer", "rows": []}]}
+        stored = _set(ShortRow | LongRow, value)
+        assert len(calls) < 10 * depth
+        while stored["rows"]:
+            assert stored["role"] == "ok"
+            stored = stored["rows"][0]
+        assert stored["role"] == "ok"
 
 
 def test_a_rule_that_reads_its_mapping_is_asked_for_each_member():
