@@ -208,7 +208,7 @@ docs = ["docs/reference/pattern.md"]
 
 [[feature]]
 id = "native-peer"
-purpose = "Optional ux-valio[native] apply: the host decides and compiles a closed plan at bind, the PyO3 peer applies it; stdlib Python stays the default."
+purpose = "Optional ux-valio-native apply: the host decides and compiles a closed plan at bind, the PyO3 peer applies it; stdlib Python stays the default."
 modules = ["ux_valio.validators._native"]
 symbols = [
   "ux_valio.validators._native:bind_native_plan",

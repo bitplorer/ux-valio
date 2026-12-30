@@ -49,7 +49,7 @@ def _native_available() -> bool:
 
 needs_native = pytest.mark.skipif(
     not _native_available(),
-    reason="ux-valio[native] extra not built (CI without Rust skips)",
+    reason="ux-valio-native not built (CI without Rust skips)",
 )
 
 

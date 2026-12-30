@@ -2,7 +2,7 @@
 
 Stdlib Python is the apply path by default. The taught API does not
 change for speed. An optional native peer is mapped in
-[host / peer](host-peer-plan.md). ``ux-valio[native]`` may bind a
+[host / peer](host-peer-plan.md). ``ux-valio-native`` may bind a
 closed Integer or Float bound plan, a closed String or Bytes length plan,
 or a closed IntegerEnum member-set plan,
 or a closed StringEnum UTF-8 member-set plan,
@@ -33,7 +33,7 @@ At construct (`Validator.__init__` / `__set_name__`):
 - named-facade extra (GSTIN checksum, Luhn, …) as one function after
   that path
 - Pattern `re.compile` on the finder
-- with `ux-valio[native]`, a closed Integer or Float bound plan (MinValue /
+- with `ux-valio-native`, a closed Integer or Float bound plan (MinValue /
   MaxValue / GreaterThan / LessThan / Equal / range; type is FFI
   `i64` or `f64` extract, not an open type check) or a closed String or
   Bytes length plan (MinLength / MaxLength / Length / range; String type
@@ -64,7 +64,7 @@ At set, a closed native plan with no set-phase hang (`pre_validate`,
 `post_validate`, `post_set`, `validator`, and their `task_*`) applies
 once and stores on `instance.__dict__`. A miss uses the full descriptor.
 Registered hangs still run in Python, in that same order, and their
-return rules are unchanged. Without the extra, the interpreter walks
+return rules are unchanged. Without the wheel, the interpreter walks
 `_active_units`, then those hangs, then store, then `post_set`.
 
 Set-phase hangs compile per owning class. `_closed[owner]` is the
@@ -109,11 +109,11 @@ a library bag.
 ## Versus Pydantic
 
 Pydantic-core compiles a Rust plan and applies scalars natively.
-With `ux-valio[native]`, a closed int field and no set-phase hangs is
+With `ux-valio-native`, a closed int field and no set-phase hangs is
 one native apply plus store (median about 0.35 µs on one Linux x86_64
 box; empty pre/post validate hangs on that box are about 3.1 µs after
 the sealed lists).
-Without the extra, or when a set-phase hang is registered, the set is
+Without the wheel, or when a set-phase hang is registered, the set is
 still the Python descriptor (`__set__`, specified units, store). Hangs
 stay Python. Named identities (email, GSTIN) stay Python — do not start
 a peer there.
@@ -198,7 +198,7 @@ native is plan apply only.
 
 Honesty: that ratio is descriptor
 setattr vs **plan apply only** (product ``apply_integer`` uses
-``Python::detach``). Do not claim the product extra is 70× end-to-end
+``Python::detach``). Do not claim the native wheel is 70× end-to-end
 after host store/raise. The Integer / Float / String / Bytes host
 figures above are from before the straight-line set. A later run on
 2026-09-23 (30_000 iters after 4_000 warmup, CPython 3.14.7, rustc

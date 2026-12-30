@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Breaking:** the extra ``native`` is gone, because its wheel is not published. From a
+  checkout: ``pip install -e ./native``.
+
 - ``fill(Form, values)`` builds a dataclass from outside values and raises
   ``FormErrors`` with every refused field and a sentence for a visitor.
   ``message=`` on a field sets the sentence, and a hook raises

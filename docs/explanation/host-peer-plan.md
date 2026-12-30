@@ -1,6 +1,6 @@
 # Host decides, peer applies
 
-Performance map plus the optional product extra. Not a pydantic clone.
+Performance map plus the optional native wheel. Not a pydantic clone.
 The taught API stays ``field: T = SomeValidator(...)``. Stdlib Python is
 the default apply. The wheel in ``native/`` may bind a PyO3
 peer for a **closed** plan. That is not a second door (no Field, no
@@ -62,8 +62,8 @@ The host already compiles at construct:
   receives the member string. There is no ``apply_native_*``
   shell in front of ``_run_closed``.
 
-That tuple **is** the plan. Without the extra, the interpreter applies
-it. With ``ux-valio[native]``, a **closed** subset is the same tuple as
+That tuple **is** the plan. Without the wheel, the interpreter applies
+it. With ``ux-valio-native``, a **closed** subset is the same tuple as
 a native enum, built **once** at ``__init__`` / ``__set_name__``.
 
 Shipped closed plans: ``Integer`` or ``Float`` plus specified bound units —
@@ -451,9 +451,9 @@ concern. UUID and IP closed-family HOLD stays cleared.
 - ``ValueError`` / ``TypeError`` **wording** — peer returns a small
   error kind; host formats KEEP messages so strings do not fork
 
-## Contract (product extra)
+## Contract (native wheel)
 
-1. Default install has **no** native extra. ``_active_units`` stays the
+1. Default install has **no** native wheel. ``_active_units`` stays the
    apply. ``pip install -e ./native`` in a checkout installs the
    ``ux-valio-native`` wheel (module ``ux_valio_native`` — not a taught import).
 2. Same field default. Same ``annotation``. Same fail-closed errors.
@@ -463,7 +463,7 @@ concern. UUID and IP closed-family HOLD stays cleared.
    Each family keeps its ``compile_*`` / ``apply_*`` pair (those doors
    stay separate). Missing peer → host apply (no import
    error on the hot path after a failed extra install: bind-time
-   choice). An unclosed path does not import the extra.
+   choice). An unclosed path does not import the wheel.
 4. One FFI call per set for the specified scalar plan. Not eight.
 5. ``self`` is a ``PyObject*`` handle. Do not migrate the instance into
    a Rust struct. Extract scalars (``i64`` / ``f64`` / ``&str`` / ``&[u8]``
@@ -543,9 +543,9 @@ python -m pip install -e .
 python -m pip install -e ./native
 ```
 
-Without the extra, every existing test stays on the stdlib path.
+Without the wheel, every existing test stays on the stdlib path.
 
-## Switch test (why this extra exists)
+## Switch test (why this wheel exists)
 
 Build the product peer only if, on the same box, host apply of a
 specified ``IntegerValidator(min_value=0)`` / ``FloatValidator(min_value=0.0)``
@@ -624,7 +624,7 @@ interpreter if ``ux_valio_native`` is missing. GitHub Actions has no
 Rust toolchain: ``--ci`` (and ``tests/test_host_peer_measure.py``) skip
 with that reason, exit 0. Native parity tests
 (``tests/test_native_layout.py`` and ``tests/test_native_<family>.py``)
-skip without the extra; the rest of
+skip without the wheel; the rest of
 the suite is the stdlib path.
 
 Do not ``from __future__ import annotations`` on the measured ``Box``:
@@ -655,7 +655,7 @@ Rename-only re-run on the same box (plan units ``Integer`` +
 ``MinValue(0)``, same apply): host 3491–3672 ns/op, native 46.8–49.0
 ns/op, ratio **75×**. Same PASS.
 
-**Verdict: PASS (native extra shipped for closed Integer bound plans).** Host
+**Verdict: PASS (native wheel shipped for closed Integer bound plans).** Host
 stayed several times slower than the one-shot native apply (bar 3×).
 This extra binds those plans at construct. Cap Door B, JSON-per-set,
 migrating ``self`` into Rust, a Field/Schema twin, a mega shared plan

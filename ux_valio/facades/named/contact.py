@@ -87,7 +87,7 @@ class PhoneNumberValidator(StringValidator):
     ``region`` is required (ISO 3166-1 alpha-2 as ``phonenumbers``
     understands it). Leftover: valio defaulted to ``instance.region`` or
     ``"IN"`` — pass ``region=`` here. ``region`` is not a kwarg on
-    ``Validator``. Engine: ``pip install ux-valio[phonenumbers]``. No
+    ``Validator``. Engine: ``pip install phonenumbers``. No
     carrier / geocoder network.
     """
 
@@ -98,8 +98,7 @@ class PhoneNumberValidator(StringValidator):
             import phonenumbers
         except ImportError as err:
             raise ImportError(
-                "PhoneNumberValidator requires the phonenumbers extra: "
-                "pip install ux-valio[phonenumbers]"
+                "PhoneNumberValidator requires phonenumbers: pip install phonenumbers"
             ) from err
         return phonenumbers
 

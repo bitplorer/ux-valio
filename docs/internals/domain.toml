@@ -123,7 +123,7 @@ distribution = "phonenumbers"
 imports = "phonenumbers"
 names = ["phonenumbers:NumberParseException", "phonenumbers:is_valid_number_for_region", "phonenumbers:parse"]
 
-# Optional extra `ux-valio[native]` (sibling crate native/), imported at bind.
+# Optional wheel `ux-valio-native` (sibling crate native/), imported at bind.
 [[depends_on]]
 distribution = "ux-valio-native"
 imports = "ux_valio_native"
