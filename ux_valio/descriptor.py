@@ -153,6 +153,7 @@ class _Opts:
     doc: _Opt
     logger: _Opt
     collect_all: _Opt
+    message: _Opt
 
     @classmethod
     def from_call(
@@ -164,6 +165,7 @@ class _Opts:
         doc: str | None = None,
         logger: Any = _UNSET,
         collect_all: Any = _UNSET,
+        message: Any = None,
     ) -> "_Opts":
         if doc is not None and not isinstance(doc, str):
             raise TypeError(
@@ -204,6 +206,7 @@ class _Opts:
             doc=_Opt.set(doc) if doc is not None else _Opt.omitted(None),
             logger=logger_opt,
             collect_all=collect_opt,
+            message=_Opt.set(message) if message is not None else _Opt.omitted(None),
         )
 
     @classmethod
@@ -225,6 +228,7 @@ class _Opts:
         doc: str | None = None,
         logger: Any = _UNSET,
         collect_all: Any = _UNSET,
+        message: Any = None,
     ) -> "_Opts":
         incoming = type(self).from_call(
             debug=debug,
@@ -233,6 +237,7 @@ class _Opts:
             doc=doc,
             logger=logger,
             collect_all=collect_all,
+            message=message,
         )
         merged: dict[str, _Opt] = {}
         for field in fields(self):
@@ -271,6 +276,13 @@ def _union_args(annotation: Any) -> tuple[Any, ...] | None:
     if origin is Union or origin is types.UnionType:
         return get_args(annotation)
     return None
+
+
+def _without_none(annotation: Any) -> Any:
+    members = _union_args(annotation)
+    if members is None or type(None) not in members:
+        return annotation
+    return Union[tuple(item for item in members if item is not type(None))]
 
 
 def _issubclass_closed(subtype: Any, supertype: Any) -> bool:
@@ -361,6 +373,9 @@ class Property(Generic[_StoreT]):
     TypeVars are typing-only and are not copied onto the descriptor.
     """
 
+    # What ``fill`` tells a visitor: a text, or a callable that returns one (a translation).
+    message: Any = None
+
     def __init__(
         self,
         name: str | None = None,
@@ -370,6 +385,7 @@ class Property(Generic[_StoreT]):
         debug: bool | None = None,
         logger: Any = _UNSET,
         collect_all: Any = _UNSET,
+        message: Any = None,
         *,
         _opts: _Opts | None = None,
     ) -> None:
@@ -385,6 +401,7 @@ class Property(Generic[_StoreT]):
                 doc=doc,
                 logger=logger,
                 collect_all=collect_all,
+                message=message,
             )
         self.name = name
         self.default = _opts.default.value
@@ -395,6 +412,8 @@ class Property(Generic[_StoreT]):
         self.debug = _opts.debug.value
         self.logger = _opts.logger.value
         self.collect_all = _opts.collect_all.value
+        if _opts.message.specified:
+            self.message = _opts.message.value
         self._opts = _opts
         self.errors: list[BaseException] = []
         self.annotation = getattr(self, "annotation", None)
@@ -560,6 +579,9 @@ class Property(Generic[_StoreT]):
             return
         if owner_annotation is None:
             return
+        if getattr(self, "required", None) is not True:
+            # ``None`` skips every check, so ``T | None`` is an honest owner of ``Validator[T]``.
+            owner_annotation = _without_none(owner_annotation)
         if not is_subclass_of(owner_annotation, self.annotation):
             raise TypeError(
                 f"{owner.__name__}.{self.name}: {_annotation_label(owner_annotation)}"
@@ -620,7 +642,7 @@ class Property(Generic[_StoreT]):
             self._swallow_or_raise(err)
 
     def _missing_attribute(self, obj: Any) -> AttributeError:
-        return AttributeError(f"{type(obj).__name__}.{self.name} is not set")
+        return AttributeError(f"{type(obj).__name__}.{self.name} is not set", name=self.name, obj=obj)
 
     @overload
     def __get__(self, obj: None, obj_type: type | None = None) -> Self: ...

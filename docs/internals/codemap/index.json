@@ -43,8 +43,8 @@
    "docs/reference/api.md: module `ux_valio.regexer`"
   ],
   "summary": {
-   "claims": 67,
-   "docs": 21,
+   "claims": 74,
+   "docs": 22,
    "unresolved": 2
   }
  },
@@ -165,6 +165,16 @@
      "ux_valio:ValidationErrors"
     ]
    },
+   "form-from-outside-values": {
+    "modules": [
+     "ux_valio.forms"
+    ],
+    "symbols": [
+     "ux_valio:FieldError",
+     "ux_valio:FormErrors",
+     "ux_valio:fill"
+    ]
+   },
    "identity-validators": {
     "modules": [
      "ux_valio.facades.named"
@@ -213,7 +223,9 @@
    "ux_valio:DateValidator",
    "ux_valio:EmailValidator",
    "ux_valio:EnumValidator",
+   "ux_valio:FieldError",
    "ux_valio:FloatValidator",
+   "ux_valio:FormErrors",
    "ux_valio:GSTINValidator",
    "ux_valio:IBANValidator",
    "ux_valio:IntegerEnumValidator",
@@ -227,7 +239,10 @@
    "ux_valio:StringValidator",
    "ux_valio:ValidateProperty",
    "ux_valio:ValidationErrors",
-   "ux_valio:Validator"
+   "ux_valio:Validator",
+   "ux_valio:fill",
+   "ux_valio:is_form",
+   "ux_valio:read_fields"
   ]
  },
  "entry_points": {
@@ -303,6 +318,26 @@
     "tests/test_descriptor_lifecycle.py",
     "tests/test_falsy_defaults.py",
     "tests/test_slots_unsupported.py"
+   ]
+  },
+  "fill-form": {
+   "docs": [
+    "docs/how-to/forms.md"
+   ],
+   "modules": [
+    "ux_valio.forms"
+   ],
+   "purpose": "fill: build a dataclass from outside values; every refused field is told in a sentence for a visitor.",
+   "symbols": [
+    "ux_valio.forms:FieldError",
+    "ux_valio.forms:FormErrors",
+    "ux_valio.forms:fill",
+    "ux_valio.forms:is_form",
+    "ux_valio.forms:read_fields"
+   ],
+   "tests": [
+    "tests/test_fill.py",
+    "tests/typing/form_fill.py"
    ]
   },
   "hangs": {
@@ -559,6 +594,10 @@
    "named.us.postal",
    "typed"
   ],
+  "forms": [
+   "errors",
+   "validators"
+  ],
   "named.canada.kyc": [
    "typed"
   ],
@@ -639,6 +678,7 @@
   "root": [
    "barrel",
    "errors",
+   "forms",
    "pattern",
    "store",
    "validators"
@@ -657,6 +697,10 @@
  },
  "layer_rules": {
   "errors": [],
+  "forms": [
+   "errors",
+   "validators"
+  ],
   "named.canada.kyc": [
    "errors",
    "pattern",
@@ -885,6 +929,7 @@
   "ux_valio.facades.named.us.market": "named.us.market",
   "ux_valio.facades.named.us.postal": "named.us.postal",
   "ux_valio.facades.typed": "typed",
+  "ux_valio.forms": "forms",
   "ux_valio.mypy_plugin": "tooling",
   "ux_valio.pattern": "pattern",
   "ux_valio.validators": "validators"
@@ -927,6 +972,7 @@
   "ux_valio.facades.named.us.market": "named.us.market",
   "ux_valio.facades.named.us.postal": "named.us.postal",
   "ux_valio.facades.typed": "typed",
+  "ux_valio.forms": "forms",
   "ux_valio.mypy_plugin": "tooling",
   "ux_valio.pattern": "pattern",
   "ux_valio.pattern._algebra": "pattern",
@@ -984,7 +1030,9 @@
    "EnumValidator": "ux_valio.facades.typed",
    "ExpiryValidator": "ux_valio.facades.named.expiry",
    "FSSAIValidator": "ux_valio.facades.named.india.registry",
+   "FieldError": "ux_valio.forms",
    "FloatValidator": "ux_valio.facades.typed",
+   "FormErrors": "ux_valio.forms",
    "GSTINValidator": "ux_valio.facades.named.india.gst",
    "GTINValidator": "ux_valio.facades.named.catalog",
    "HSNCodeValidator": "ux_valio.facades.named.india.gst",
@@ -1062,6 +1110,9 @@
    "Word": "ux_valio.pattern._atoms",
    "WordBoundary": "ux_valio.pattern._atoms",
    "__version__": "ux_valio",
+   "fill": "ux_valio.forms",
+   "is_form": "ux_valio.forms",
+   "read_fields": "ux_valio.forms",
    "wait_tasks": "ux_valio.validators.async_bridge"
   }
  },

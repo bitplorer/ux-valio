@@ -187,7 +187,7 @@ def test_required_validator_rejects_optional_owner():
     with pytest.raises((TypeError, RuntimeError)):
         @dataclass
         class Row:
-            owner: Account | None = AccountValidator()
+            owner: Account | None = AccountValidator(required=True)
 
 
 def test_subclass_owner_agrees_with_base_validator():

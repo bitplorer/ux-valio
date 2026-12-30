@@ -37,7 +37,10 @@ class AccountValidator(Validator[Account]):
     annotation = Account
 ```
 
-Optional needs `| None` on **both** sides. A subclass owner
+`nick: str | None = StringValidator()` is the type of a field that may be
+empty: `None` skips the checks. With `required=True` it is a TypeError.
+`fill` ([forms](forms.md)) refuses `None` where the type has none, so its
+types are true. A subclass owner
 (`Admin(Account)`) binds (`is_subclass_of` at bind, `is_instance_of` at
 set). `uuid.UUID | str` (and the same shape on Date / Path / DateTime)
 is the coerce-from-string owner.

@@ -21,6 +21,8 @@ a parallel folder, not inside the layer they depend on.
   `Validator`. Does not import `facades`.
   Facade unit list is `ValidationPath` on `Validator` in `facade.py`,
   not `PathValidator` (`facades/typed.py`, pathlib).
+- `ux_valio/forms.py` — `fill`: a dataclass from outside values, all errors by
+  field. Sits on `validators`; facades do not import it.
 - `ux_valio/facades/` — field-default products, two layers:
   `typed.py` — primitives (`IntegerValidator`, `StringValidator`, …) :
   `Validator`. `named/` — identity products, **sibling domain modules**

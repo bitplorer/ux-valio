@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- ``fill(Form, values)`` builds a dataclass from outside values and raises
+  ``FormErrors`` with every refused field and a sentence for a visitor.
+  ``message=`` on a field sets the sentence, and a hook raises
+  ``FieldError("...")``. The text of any other error is not shown.
+
+- A text over ``max_length`` or ``length`` is refused before ``pattern``
+  runs on it.
+
+- ``nick: str | None = StringValidator()`` binds: ``None`` skips the checks,
+  so this is the type of a field that may be empty. With ``required=True``
+  it stays a ``TypeError``.
+
 - ``EmailValidator`` rejects a value over 254 characters (RFC 5321)
   before any regex runs. The default pattern is super-linear under
   ``findall`` (about 0.5 s at 2,000 chars), so an unbounded field was a

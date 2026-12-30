@@ -1,0 +1,173 @@
+{
+ "ux_valio.forms": {
+  "consumers": [
+   "docs/how-to/forms.md",
+   "tests/test_fill.py",
+   "tests/typing/form_fill.py"
+  ],
+  "doc": "Fill a dataclass with values from outside: every field is checked, every refusal is told.",
+  "exported_as": [
+   "ux_valio:FieldError",
+   "ux_valio:FormErrors",
+   "ux_valio:fill",
+   "ux_valio:is_form",
+   "ux_valio:read_fields"
+  ],
+  "features": [
+   "fill-form"
+  ],
+  "imported_by": {
+   "function_level": [],
+   "module_level": [
+    "ux_valio"
+   ],
+   "type_checking": []
+  },
+  "imports_external": {
+   "function_level": {},
+   "module_level": {
+    "stdlib": [
+     "__future__",
+     "dataclasses",
+     "datetime",
+     "decimal",
+     "functools",
+     "logging",
+     "traceback",
+     "typing"
+    ]
+   },
+   "type_checking": {}
+  },
+  "imports_internal": {
+   "function_level": [],
+   "module_level": [
+    "ux_valio.errors",
+    "ux_valio.validators.base",
+    "ux_valio.validators.facade",
+    "ux_valio.validators.leaves"
+   ],
+   "type_checking": []
+  },
+  "is_public": true,
+  "layer": "forms",
+  "path": "ux_valio/forms.py",
+  "public": [
+   "FieldError",
+   "FormErrors",
+   "MISSING",
+   "NOT_VALID",
+   "T",
+   "fill",
+   "is_form",
+   "read_fields"
+  ],
+  "symbols": {
+   "FieldError": {
+    "bases": [
+     "ValueError"
+    ],
+    "doc": "Raise it in a hook of a form: its text is for the visitor.",
+    "kind": "class",
+    "methods": {},
+    "public": true
+   },
+   "FormErrors": {
+    "bases": [
+     "ValueError"
+    ],
+    "doc": "The refused fields: ``fields`` is name to sentence, without the values.",
+    "kind": "class",
+    "methods": {
+     "__init__": {
+      "doc": "",
+      "kind": "function",
+      "signature": "(self, fields: Mapping[str, str], message: str='Check the marked fields.', errors: Mapping[str, Exception] | None=None) -> None"
+     }
+    },
+    "public": true
+   },
+   "_describe": {
+    "doc": "The rules of a field as one sentence, or ``NOT_VALID`` for a rule that has no words here.",
+    "kind": "function",
+    "public": false,
+    "signature": "(field: Any) -> str"
+   },
+   "_has_effects": {
+    "doc": "",
+    "kind": "function",
+    "public": false,
+    "signature": "(rule: Any) -> bool"
+   },
+   "_has_unbound_pattern": {
+    "doc": "",
+    "kind": "function",
+    "public": false,
+    "signature": "(rule: Any) -> bool"
+   },
+   "_is_named": {
+    "doc": "",
+    "kind": "function",
+    "public": false,
+    "signature": "(field: Any) -> bool"
+   },
+   "_log_hook": {
+    "doc": "",
+    "kind": "function",
+    "public": false,
+    "signature": "(where: str, err: BaseException) -> None"
+   },
+   "_read_fields": {
+    "decorators": [
+     "lru_cache(maxsize=1024)"
+    ],
+    "doc": "",
+    "kind": "function",
+    "public": false,
+    "signature": "(form: type) -> dict[str, Any]"
+   },
+   "_read_message": {
+    "doc": "",
+    "kind": "function",
+    "public": false,
+    "signature": "(field: Any) -> str"
+   },
+   "_read_rules": {
+    "doc": "The validator, and those that it is composed of.",
+    "kind": "function",
+    "public": false,
+    "signature": "(field: Any) -> list[Any]"
+   },
+   "_read_type_rules": {
+    "doc": "Every validator inside a type: in ``Annotated``, and on the keys of a TypedDict.",
+    "kind": "function",
+    "public": false,
+    "signature": "(annotation: Any, seen: list[Any]) -> list[Any]"
+   },
+   "_tell": {
+    "doc": "The sentence for a refused value. ``None``: the hook needs a field that was refused.",
+    "kind": "function",
+    "public": false,
+    "signature": "(where: str, field: Any, value: Any, err: Exception, filled: Any, unread: set[str]) -> str | None"
+   },
+   "fill": {
+    "doc": "Build ``form`` from ``values``, or raise ``FormErrors`` with every refused field.",
+    "kind": "function",
+    "public": true,
+    "signature": "(form: type[T], values: Mapping[str, Any]) -> T"
+   },
+   "is_form": {
+    "doc": "A dataclass with a validator on at least one field.",
+    "kind": "function",
+    "public": true,
+    "signature": "(form: Any) -> bool"
+   },
+   "read_fields": {
+    "doc": "Name and type of each field that ``fill`` takes.",
+    "kind": "function",
+    "public": true,
+    "signature": "(form: type) -> dict[str, Any]"
+   }
+  }
+ }
+}

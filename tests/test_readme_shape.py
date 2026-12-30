@@ -123,7 +123,7 @@ def test_public_all_is_explicit_and_small():
     assert "AllOf" in ux_valio.__all__
     assert "ValidationErrors" in ux_valio.__all__
     assert "MinLengthValidator" in ux_valio.__all__
-    assert len(ux_valio.__all__) < 110
+    assert len(ux_valio.__all__) < 115
 
 
 def test_no_field_schema_cap_on_package():

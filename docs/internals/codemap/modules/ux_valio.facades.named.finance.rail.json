@@ -5,6 +5,7 @@
    "docs/tutorial.md",
    "examples/vendor.py",
    "tests/test_address_workflow.py",
+   "tests/test_fill.py",
    "tests/test_iban.py",
    "tests/test_identity_facades.py",
    "tests/test_named_validate_once.py",

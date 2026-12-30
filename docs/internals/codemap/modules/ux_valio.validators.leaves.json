@@ -41,6 +41,7 @@
    ],
    "module_level": [
     "ux_valio.facades.named.contact",
+    "ux_valio.forms",
     "ux_valio.validators",
     "ux_valio.validators._native",
     "ux_valio.validators.facade"
