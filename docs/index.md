@@ -49,8 +49,8 @@ facade you want.
 | What is fast / what is not | [Performance](explanation/performance.md) |
 | Host / peer | [Host / peer](explanation/host-peer-plan.md) |
 
-Install: `pip install -e .`  
-Phone extra: `pip install ux-valio[phonenumbers]`  
-Native extra: `pip install ux-valio[native]` (from a checkout: `pip install -e ./native`)  
+Install (not on PyPI yet): `pip install "ux-valio @ git+https://github.com/bitplorer/ux-valio.git"`  
+Phone extra: `pip install "ux-valio[phonenumbers] @ git+https://github.com/bitplorer/ux-valio.git"`  
+Native peer, from a checkout: `pip install -e . && pip install -e ./native`  
 Runnable skeletons: [`examples/`](../examples/).
 `python examples/signup.py` is a live check (happy path + failures).

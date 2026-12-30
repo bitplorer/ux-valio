@@ -7,8 +7,8 @@ handbook lives.
 Python ≥ 3.14. Install the library in the project:
 
 ```console
-pip install -e .
-pip install ux-valio[phonenumbers]   # only if you need PhoneNumberValidator
+pip install "ux-valio @ git+https://github.com/bitplorer/ux-valio.git"
+pip install "ux-valio[phonenumbers] @ git+https://github.com/bitplorer/ux-valio.git"   # only if you need PhoneNumberValidator
 ```
 
 ## What you are installing

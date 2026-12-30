@@ -222,4 +222,4 @@ rejected shapes: [host / peer](host-peer-plan.md).
 4. Ports (`Validator[UserStore]`) run the type door once per construct —
    they are not the bottleneck.
 5. `logger=True` is for diagnosis, not production hot paths.
-6. `pip install ux-valio[native]` is optional. Call sites do not change.
+6. The native peer (`pip install -e ./native` in a checkout) is optional. Call sites do not change.
