@@ -2,6 +2,7 @@
  "ux_valio.validators": {
   "consumers": [
    "tests/test_async_callables.py",
+   "tests/test_check_once.py",
    "tests/test_descriptor_honesty.py",
    "tests/test_descriptor_lifecycle.py",
    "tests/test_hooks_namespace.py",

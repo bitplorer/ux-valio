@@ -18,6 +18,7 @@
    "tests/test_annotation_conflict.py",
    "tests/test_async_callables.py",
    "tests/test_bound_honesty.py",
+   "tests/test_check_once.py",
    "tests/test_choice_honesty.py",
    "tests/test_collect_all.py",
    "tests/test_compose_hooks.py",
