@@ -3,6 +3,7 @@
   "consumers": [
    "examples/storefront.py",
    "tests/test_everyday_facades.py",
+   "tests/test_fill.py",
    "tests/test_saas_commerce_facades.py"
   ],
   "doc": "SaaS portal identity (slug, country, timezone, ULID). Parallel to contact.",

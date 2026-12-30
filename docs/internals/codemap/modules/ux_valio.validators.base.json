@@ -29,6 +29,7 @@
   "imported_by": {
    "function_level": [],
    "module_level": [
+    "ux_valio.forms",
     "ux_valio.validators",
     "ux_valio.validators.facade",
     "ux_valio.validators.leaves",
@@ -219,7 +220,7 @@
      "__init__": {
       "doc": "",
       "kind": "function",
-      "signature": "(self, *validators: ValidateProperty, name: str | None=None, default: Any=None, default_factory: Any=None, doc: str | None=None, debug: bool | None=None, logger: Any=_UNSET, collect_all: Any=_UNSET, **kwargs: Any) -> None"
+      "signature": "(self, *validators: ValidateProperty, name: str | None=None, default: Any=None, default_factory: Any=None, doc: str | None=None, debug: bool | None=None, logger: Any=_UNSET, collect_all: Any=_UNSET, message: Any=None, **kwargs: Any) -> None"
      },
      "__set_name__": {
       "doc": "",

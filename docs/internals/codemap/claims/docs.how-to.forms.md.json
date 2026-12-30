@@ -1,0 +1,36 @@
+{
+ "docs/how-to/forms.md": {
+  "claims": [
+   {
+    "kind": "import",
+    "resolved": true,
+    "text": "ux_valio:EmailValidator"
+   },
+   {
+    "kind": "import",
+    "resolved": true,
+    "text": "ux_valio:FieldError"
+   },
+   {
+    "kind": "import",
+    "resolved": true,
+    "text": "ux_valio:FormErrors"
+   },
+   {
+    "kind": "import",
+    "resolved": true,
+    "text": "ux_valio:IntegerValidator"
+   },
+   {
+    "kind": "import",
+    "resolved": true,
+    "text": "ux_valio:StringValidator"
+   },
+   {
+    "kind": "import",
+    "resolved": true,
+    "text": "ux_valio:fill"
+   }
+  ]
+ }
+}

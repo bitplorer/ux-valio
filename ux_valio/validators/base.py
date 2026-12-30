@@ -223,6 +223,7 @@ class _Of(ValidateProperty):
         debug: bool | None = None,
         logger: Any = _UNSET,
         collect_all: Any = _UNSET,
+        message: Any = None,
         **kwargs: Any,
     ) -> None:
         self.validators = type(self)._flatten(type(self)._as_validators(validators))
@@ -237,6 +238,7 @@ class _Of(ValidateProperty):
             doc=doc,
             logger=logger,
             collect_all=collect_all,
+            message=message,
         )
         super().__init__(name=name, _opts=merged, **kwargs)
 

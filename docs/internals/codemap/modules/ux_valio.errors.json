@@ -42,6 +42,7 @@
    "module_level": [
     "ux_valio",
     "ux_valio.descriptor",
+    "ux_valio.forms",
     "ux_valio.validators",
     "ux_valio.validators._native",
     "ux_valio.validators.base",
