@@ -123,7 +123,6 @@ class Validator(ValidateProperty[T]):
     """
 
     validation_path = ValidationPath(DEFAULT_PATH_UNITS)
-    _runs_type_rules = True
 
     def __init__(
         self,
@@ -241,6 +240,10 @@ class Validator(ValidateProperty[T]):
                 self._swallow_or_raise(err)
                 return
         ValidateProperty.__set__(self, obj, value)
+
+    @property
+    def _runs_type_rules(self) -> bool:
+        return TypeValidator._validate_type in self.validation_path.units
 
     def __set_name__(self, owner: type, name: str) -> None:
         super().__set_name__(owner, name)

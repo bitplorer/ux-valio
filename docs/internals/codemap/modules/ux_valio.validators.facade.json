@@ -180,6 +180,14 @@
       "kind": "function",
       "signature": "(self, value: Any, expected: type) -> None"
      },
+     "_runs_type_rules": {
+      "decorators": [
+       "property"
+      ],
+      "doc": "",
+      "kind": "function",
+      "signature": "(self) -> bool"
+     },
      "_validate_named_facade": {
       "doc": "Named-facade extra check after the inherited path. Default is none.",
       "kind": "function",

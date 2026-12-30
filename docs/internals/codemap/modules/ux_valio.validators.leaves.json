@@ -382,6 +382,12 @@
     "public": false,
     "signature": "(typ: type, matcher: Any)"
    },
+   "_is_opaque": {
+    "doc": "A class that is no collection, such as a store: its type arguments say what it handles, not what it holds.",
+    "kind": "function",
+    "public": false,
+    "signature": "(origin: Any) -> bool"
+   },
    "_isinstance_closed": {
     "doc": "",
     "kind": "function",
@@ -393,6 +399,12 @@
     "kind": "function",
     "public": false,
     "signature": "(rule: Any) -> list[Any]"
+   },
+   "_list_type_args": {
+    "doc": "The type arguments of a TypedDict and its bases. The rule check does not see them: a key has only the bound.",
+    "kind": "function",
+    "public": false,
+    "signature": "(annotation: Any) -> list[Any]"
    },
    "_mapping_match": {
     "doc": "",

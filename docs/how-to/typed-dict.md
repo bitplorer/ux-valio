@@ -69,9 +69,14 @@ to: a value that a hook in it changed is checked, not stored.
 A validator inside a type runs, or the class definition raises a
 `TypeError`. It runs in unions, lists, tuples, sets, dicts and
 TypedDicts. A type that carries a validator at any other place (`deque`,
-`Iterable`, a `NamedTuple`, a class that inherits from `list[Row]`, a
-generic class) is refused. A name that is not defined yet is read with the
-first value.
+`Iterable`, a `NamedTuple`, a class that inherits from `list[Row]`)
+is refused. A name that is not defined yet is read with the first value.
+
+A class of your own that is no collection, such as a store `Repo[Row]` or
+`class Users(Repo[Row])`, is allowed: the value is checked with
+`isinstance`, and `Row` only says what the store handles. A validator
+written in its arguments (`Repo[Annotated[int, ...]]`) is refused, because
+it would not run.
 
 `Annotated` works on a field of an ordinary class too:
 `tags: list[Annotated[str, StringValidator(max_length=9)]] = Validator()`.

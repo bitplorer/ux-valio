@@ -84,7 +84,7 @@ class ValidateProperty(HookHost, Property[T], ABC):
     still this descriptor. mypy honors this via ``ux_valio.mypy_plugin``.
     """
 
-    _runs_type_rules = False  # True: ``validate`` calls ``_validate_type``
+    _runs_type_rules: Any = False  # True: ``validate`` calls ``_validate_type``
     _unread_owner: type | None = None  # its types had a name that was not defined yet
 
     if TYPE_CHECKING:

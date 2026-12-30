@@ -11,9 +11,11 @@ import types
 import typing
 import weakref
 from collections.abc import (
+    AsyncIterable,
     Callable as AbcCallable,
     Collection,
     Container,
+    Iterable,
     Mapping,
     MutableMapping,
     MutableSequence,
@@ -22,7 +24,9 @@ from collections.abc import (
     Set as AbstractSet,
 )
 from contextvars import ContextVar
-from typing import Annotated, Any, ForwardRef, Literal, TypeVar, Union, get_args, get_origin, get_type_hints, is_typeddict
+from typing import (
+    Annotated, Any, ForwardRef, Generic, Literal, TypeVar, Union, get_args, get_origin, get_type_hints, is_typeddict,
+)
 
 from ux_valio.descriptor import _owner_store_annotation
 from ux_valio.errors import continue_or_raise, raise_collected
@@ -271,16 +275,35 @@ def _open_annotation(annotation: Any) -> tuple[Any, list[Any]]:
         annotation = peeled
 
 
+def _list_type_args(annotation: Any) -> list[Any]:
+    """The type arguments of a TypedDict and its bases. The rule check does not see them: a key has only the bound."""
+    args = list(get_args(annotation))
+    for base in getattr(get_origin(annotation) or annotation, "__orig_bases__", ()):
+        if get_origin(base) is not Generic:
+            args += _list_type_args(base)
+    return args
+
+
+def _is_opaque(origin: Any) -> bool:
+    """A class that is no collection, such as a store: its type arguments say what it handles, not what it holds."""
+    if not isinstance(origin, type) or is_typeddict(origin) or origin in (Union, types.UnionType):
+        return False
+    return not issubclass(origin, (Iterable, AsyncIterable, Container))
+
+
 def _read_type_rules(annotation: Any, scope: Any) -> list[Any]:
-    """Every validator that a type carries, at any place. ``scope``: the class whose module has quoted names."""
+    """Every validator that a type carries, at any place. ``scope``: the class whose module has quoted names.
+
+    Inside an opaque class only a validator that is written there counts, not the keys of a TypedDict.
+    """
     found: list[Any] = []
-    passed: dict[int, Any] = {}  # holds the types: an id is only unique while they live
-    todo = [annotation]
+    passed: dict[tuple[int, bool], Any] = {}  # holds the types: an id is only unique while they live
+    todo = [(annotation, False)]
     while todo:
-        annotation = todo.pop()
-        if id(annotation) in passed:
+        annotation, inside = todo.pop()
+        if (id(annotation), inside) in passed:
             continue
-        passed[id(annotation)] = annotation
+        passed[id(annotation), inside] = annotation
         if isinstance(annotation, str):
             annotation = ForwardRef(annotation, owner=scope)
         if isinstance(annotation, ForwardRef):
@@ -291,19 +314,21 @@ def _read_type_rules(annotation: Any, scope: Any) -> list[Any]:
         for extra in getattr(annotation, "__metadata__", ()):
             found += _list_rules(extra) if isinstance(extra, ValidateProperty) else []
         args = get_args(annotation)
-        todo += [_peel_annotation(annotation), _peel_annotation(origin), *(args[:1] if origin is Annotated else args)]
+        parts = [_peel_annotation(annotation), _peel_annotation(origin), *(args[:1] if origin is Annotated else args)]
+        inside = inside or _is_opaque(origin)
         if isinstance(annotation, TypeVar):
-            todo += [*annotation.__constraints__, annotation.__bound__]
-        elif is_typeddict(origin):
+            parts += [*annotation.__constraints__, annotation.__bound__]
+        elif is_typeddict(origin) and not inside:
             hints = _read_hints(origin)
-            todo += hints.values()
+            parts += [*hints.values(), *_list_type_args(annotation)]
             on_keys = [_read_key_validator(origin, key) for key in hints]
             found += [rule for item in on_keys if item is not None for rule in _list_rules(item)]
         elif isinstance(origin, type):
-            if issubclass(origin, tuple) and hasattr(origin, "_fields"):
-                todo += get_type_hints(origin, include_extras=True).values()
+            if issubclass(origin, tuple) and hasattr(origin, "_fields") and not inside:
+                parts += get_type_hints(origin, include_extras=True).values()
             for cls in origin.__mro__:
-                todo += cls.__dict__.get("__orig_bases__", ())
+                parts += cls.__dict__.get("__orig_bases__", ())
+        todo += [(part, inside) for part in parts]
     return found
 
 
@@ -318,12 +343,12 @@ def _reject_unreached(annotation: Any, scope: Any, passed: dict[int, Any]) -> No
     args = get_args(opened)
     if is_typeddict(origin):
         parts += _read_hints(origin).values()
-        lost = args  # the keys know a type parameter only by its bound
+        lost = _list_type_args(opened)
     elif origin in (Union, types.UnionType, dict, Mapping, MutableMapping, *_ELEMENT_ORIGINS):
         parts += args
-        lost = ()
+        lost = []
     else:
-        lost = (opened,)
+        lost = [opened]
     for item in lost:
         if _read_type_rules(item, scope):
             raise TypeError(f"{scope.__name__}: a rule inside {opened} would not run, use a list, tuple, set or dict")

@@ -9,6 +9,7 @@ from typing import Annotated, Any, Generic, Literal, NamedTuple, NewType, TypeAl
 import pytest
 
 from ux_valio import IntegerValidator, RequiredValidator, StringValidator, Validator
+from ux_valio.validators.facade import ValidationPath
 
 Short = Annotated[str, StringValidator(max_length=4)]
 
@@ -34,12 +35,44 @@ class Tree(list["Tree"]):
     pass
 
 
-class Box[T]:
+class Repo[T]:
+    pass
+
+
+class Users(Repo[Row]):
+    pass
+
+
+class Page[T](Repo[T], list[T]):
     pass
 
 
 class Item[T: Mapping](TypedDict):
     item: T
+
+
+class RowItem(Item[Row]):
+    pass
+
+
+class Text[T: str](TypedDict):
+    text: T
+
+
+class ShortText(Text[Short]):
+    more: int
+
+
+class Bounded[T: Row](TypedDict):
+    row: T
+
+
+class RowsAndStore(Repo[Row], list[Row]):
+    pass
+
+
+class Untyped(Validator):
+    validation_path = ValidationPath((RequiredValidator._validate_required,))
 
 
 class Pair[T](NamedTuple):
@@ -115,8 +148,10 @@ def test_a_rule_runs_or_is_refused_at_bind(names):
 @pytest.mark.parametrize(
     "annotation",
     [
-        AsyncIterator[Row], Container[Row], Box[Row], Item[Row], Pair[Row], Listed[Row],
+        AsyncIterator[Row], Container[Row], Page[Row], Item[Row], Pair[Row], Listed[Row],
+        RowItem, ShortText, list[ShortText], collections.deque[ShortText], RowsAndStore,
         collections.ChainMap[str, Row], list[collections.deque["Row"]],
+        Repo[Short], Repo[list[Short]], list[Repo[Short]], collections.deque[Users | Row],
         Annotated[Any, Validator[collections.deque[Row]]()],
     ],
 )
@@ -128,12 +163,22 @@ def test_other_places_are_refused_at_bind(annotation):
 @pytest.mark.parametrize(
     "annotation",
     [
-        Any, Nested, Deep, Rows, Tree, Point, Plain, Box[int], collections.deque[Plain], Iterable[str],
+        Any, Nested, Deep, Rows, Tree, Point, Plain, Repo[int], collections.deque[Plain], Iterable[str],
         Callable[[Row], Row], type[Row], type[int], Literal["a"], str, Generic,
     ],
 )
 def test_types_without_a_lost_rule_bind(annotation):
     _bind(annotation)
+
+
+@pytest.mark.parametrize("annotation", [Repo[Row], Users, Users | None, list[Users], collections.deque[Repo[Row]]])
+def test_a_class_that_is_no_collection_is_opaque(annotation):
+    _bind(annotation)
+    box = _bind(Users)
+    box.x = users = Users()
+    assert box.x is users
+    with pytest.raises(TypeError):
+        box.x = {"role": "ok"}
 
 
 def test_a_type_parameter_whose_bound_names_itself():
@@ -149,6 +194,7 @@ def test_a_type_parameter_whose_bound_names_itself():
     [
         (Row, lambda: Validator[dict]()),
         (Row, lambda: RequiredValidator()),
+        (Row, lambda: Untyped()),
         (Row, lambda: Validator[dict]() | Validator[list]()),
         (None, lambda: Validator[collections.deque[Row]]() & Validator()),
         (None, lambda: Validator[Iterable[Row]]() | IntegerValidator()),
@@ -157,6 +203,13 @@ def test_a_type_parameter_whose_bound_names_itself():
 def test_a_validator_that_does_not_run_the_rules_is_refused(annotation, validator):
     with pytest.raises(TypeError, match="not run"):
         _bind(annotation, validator())
+
+
+def test_the_bound_of_a_type_parameter_runs_its_rules():
+    box = _bind(Bounded)
+    box.x = {"row": {"role": "ok"}}
+    with pytest.raises(ValueError):
+        box.x = {"row": {"role": "too long"}}
 
 
 def test_a_key_runs_the_rules_of_its_type_with_any_validator():
