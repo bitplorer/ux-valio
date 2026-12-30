@@ -462,7 +462,7 @@ concern. UUID and IP closed-family HOLD stays cleared.
    (``_FAMILY_DOORS``).
    Each family keeps its ``compile_*`` / ``apply_*`` pair (those doors
    stay separate). Missing peer → host apply (no import
-   error on the hot path after a failed extra install: bind-time
+   error on the hot path after a failed wheel install: bind-time
    choice). An unclosed path does not import the wheel.
 4. One FFI call per set for the specified scalar plan. Not eight.
 5. ``self`` is a ``PyObject*`` handle. Do not migrate the instance into
@@ -657,7 +657,7 @@ ns/op, ratio **75×**. Same PASS.
 
 **Verdict: PASS (native wheel shipped for closed Integer bound plans).** Host
 stayed several times slower than the one-shot native apply (bar 3×).
-This extra binds those plans at construct. Cap Door B, JSON-per-set,
+This wheel binds those plans at construct. Cap Door B, JSON-per-set,
 migrating ``self`` into Rust, a Field/Schema twin, a mega shared plan
 crate, and email/named identity as a first target stay rejected.
 
