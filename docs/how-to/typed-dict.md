@@ -66,6 +66,32 @@ place (`team.members.0.email`). In a union, one member whose type and
 validators accept the value is enough. A tuple or set cannot be written
 to: a value that a hook in it changed is checked, not stored.
 
+A validator inside a type runs, or the class definition raises a
+`TypeError`. It runs in unions, lists, tuples, sets, dicts and
+TypedDicts. A type that carries a validator at any other place (`deque`,
+`Iterable`, a `NamedTuple`, a class that inherits from `list[Row]`)
+is refused. A name that is not defined yet is read with the next value. If
+it still cannot be read (an import under `TYPE_CHECKING`) and the rest of
+the type has a validator, the assignment raises a `NameError`. Without a
+validator in sight the assignment works, and a validator behind that name
+is not reported. `fill` always raises the `NameError`.
+
+A class of your own that is no collection, such as a store `Repo[Row]` or
+`class Users(Repo[Row])`, is allowed: the value is checked with
+`isinstance`, and `Row` only says what the store handles. A validator
+written in its arguments (`Repo[Annotated[int, ...]]`) is refused, because
+it would not run. A class with `__iter__` or `__contains__` counts as a
+collection, and so does a `Protocol`, because a list may fit it.
+
+If your own validator class overrides `validate`, call
+`super().validate(...)`: that runs the validators inside the type.
+
+`Annotated` works on a field of an ordinary class too:
+`tags: list[Annotated[str, StringValidator(max_length=9)]] = Validator()`.
+A hook then gets the object as `self`. Directly on the field
+(`name: Annotated[str, ...]`) the validator only checks. If it changes the
+value, that is a `TypeError`: make it the default of the field instead.
+
 In one assignment a TypedDict checks a nested value once, also if several
 members of a union ask, so its hooks run once for it. A hook that changes
 a nested dict or list returns a new one: a refusal of the old object stays

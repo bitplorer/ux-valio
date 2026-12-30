@@ -241,6 +241,10 @@ class Validator(ValidateProperty[T]):
                 return
         ValidateProperty.__set__(self, obj, value)
 
+    @property
+    def _runs_type_rules(self) -> bool:
+        return TypeValidator._validate_type in self.validation_path.units
+
     def __set_name__(self, owner: type, name: str) -> None:
         super().__set_name__(owner, name)
         # Annotation may arrive at bind (``Validator[int]``, owner hint).

@@ -13,12 +13,12 @@ import logging
 import traceback
 from dataclasses import fields, is_dataclass
 from functools import lru_cache
-from typing import Any, Mapping, TypeVar, get_args, get_origin, get_type_hints, is_typeddict
+from typing import Any, Mapping, TypeVar
 
 from ux_valio.errors import ValidationErrors
 from ux_valio.validators.base import AllOf, ValidateProperty, _annotation_accepts
 from ux_valio.validators.facade import Validator
-from ux_valio.validators.leaves import _peel_annotation, _read_key_validator, fits_only_as_bool
+from ux_valio.validators.leaves import _list_rules, _read_type_rules, fits_only_as_bool
 
 T = TypeVar("T")
 
@@ -93,7 +93,10 @@ def _read_fields(form: type) -> dict[str, Any]:
         field, where = f.default, f"{form.__qualname__}.{f.name}"
         if not f.init or not isinstance(field, ValidateProperty):
             raise TypeError(f"{where} has no validator, so a value from outside would not be checked")
-        rules = _read_rules(field) + _read_type_rules(f.type, [])
+        in_type, missing = _read_type_rules(f.type, form)
+        if missing:
+            raise missing[0]
+        rules = _list_rules(field) + in_type
         if any(rule.debug is False for rule in rules):
             raise TypeError(f"{where} has debug=False, which hides a refused value")
         if any(map(_has_effects, rules)):
@@ -183,30 +186,6 @@ def _log_hook(where: str, err: BaseException) -> None:
         "%s refused a value because a hook raised %s. If the visitor should read why, raise ux_valio.FieldError.\n%s",
         where, type(err).__name__, "".join(traceback.format_tb(err.__traceback__)),
     )
-
-
-def _read_rules(field: Any) -> list[Any]:
-    """The validator, and those that it is composed of."""
-    return [field] + [rule for item in getattr(field, "validators", ()) for rule in _read_rules(item)]
-
-
-def _read_type_rules(annotation: Any, seen: list[Any]) -> list[Any]:
-    """Every validator inside a type: in ``Annotated``, and on the keys of a TypedDict."""
-    if annotation in seen:  # a TypedDict may hold itself
-        return []
-    seen.append(annotation)
-    origin = get_origin(annotation) or annotation
-    inner = [_peel_annotation(annotation), _peel_annotation(origin), *get_args(annotation)]
-    inner += getattr(annotation, "__metadata__", ())
-    if isinstance(annotation, TypeVar):
-        inner += (*annotation.__constraints__, annotation.__bound__)
-    if is_typeddict(origin):
-        hints = get_type_hints(origin, include_extras=True)
-        inner += [*hints.values(), *(_read_key_validator(origin, key) for key in hints)]
-    found = []
-    for item in inner:
-        found += _read_rules(item) if isinstance(item, ValidateProperty) else _read_type_rules(item, seen)
-    return found
 
 
 def _has_unbound_pattern(rule: Any) -> bool:

@@ -314,6 +314,9 @@ a parallel folder, not inside the layer they depend on.
   (`name: str = StringValidator()`) on a TypedDict key; hang
   ``@name.pre_validate`` / ``@name.validator`` in that class body (``self`` is the mapping).
   ``_KeyRules`` runs them in every nested, union, list, tuple and dict-value TypedDict.
+  A rule at any place that ``_KeyRules._descend`` does not visit is a TypeError at bind
+  (``_reject_unreached_rules``): refuse by default, no list of refused types.
+  A class that is no collection is opaque: only a validator written in its arguments counts.
   No Schema / Field / BaseModel twin. Omitted ``NotRequired``
   keys skip extras. ``ReadOnly`` peels like the other qualifiers.
   Callable

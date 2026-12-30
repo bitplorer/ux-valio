@@ -19,7 +19,8 @@
    "module_level": [
     "ux_valio",
     "ux_valio.validators.base",
-    "ux_valio.validators.facade"
+    "ux_valio.validators.facade",
+    "ux_valio.validators.leaves"
    ],
    "type_checking": []
   },

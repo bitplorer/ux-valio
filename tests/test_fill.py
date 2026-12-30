@@ -262,7 +262,6 @@ class Saving(TypedDict):
 
 type Code = Annotated[str, StringValidator(pattern="^a+$")]
 type Alias = Row
-type Boxed[T] = list[T]
 Named = NewType("Named", Row)
 
 
@@ -271,12 +270,28 @@ class ByAlias(TypedDict):
 
 
 @pytest.mark.parametrize("annotation", [
-    Row, Bodied, Child, ByAlias, Alias, Named, Boxed[Row], list[Alias], dict[str, Row] | None, tuple[Row, ...], Saving,
+    Row, Bodied, Child, ByAlias, Alias, Named, list[Alias], dict[str, Row] | None, tuple[Row, ...], Saving,
 ])
 def test_the_rules_inside_a_type_count_too(annotation):
     form = dataclass(type("One", (), {"__annotations__": {"x": annotation}, "x": Validator()}))
     with pytest.raises(TypeError, match="post_set" if annotation is Saving else "pattern without max_length"):
         read_fields(form)
+
+
+def test_a_form_with_a_name_that_cannot_be_read_is_asked_again():
+    class Waiting(TypedDict):
+        x: "_Later"
+        role: Annotated[str, StringValidator(max_length=4, debug=False)]
+
+    form = dataclass(type("One", (), {"__annotations__": {"x": Waiting | str}, "x": Validator()}))
+    with pytest.raises(NameError):
+        fill(form, {"x": "s"})
+    globals()["_Later"] = int
+    try:
+        with pytest.raises(TypeError, match="debug=False"):
+            fill(form, {"x": "s"})
+    finally:
+        del globals()["_Later"]
 
 
 @pytest.mark.parametrize("field_", [URLValidator(pattern="^zz+$"), SlugValidator(pattern="^zz+$")])

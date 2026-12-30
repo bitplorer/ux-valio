@@ -40,12 +40,13 @@
   "code_ahead": [],
   "docs_ahead": [
    "README.md: module `ux_valio.regexer`",
+   "docs/how-to/typed-dict.md: env `TYPE_CHECKING`",
    "docs/reference/api.md: module `ux_valio.regexer`"
   ],
   "summary": {
-   "claims": 74,
+   "claims": 75,
    "docs": 22,
-   "unresolved": 2
+   "unresolved": 3
   }
  },
  "domain": {

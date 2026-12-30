@@ -52,6 +52,7 @@
    "tests/test_real_world_use.py",
    "tests/test_sealed_hangs.py",
    "tests/test_typed_dict_schema.py",
+   "tests/test_unreached_rules.py",
    "tests/test_validator_compose.py",
    "tests/test_validator_generic.py",
    "tests/typing/field_custom.py",
@@ -178,6 +179,14 @@
       "doc": "",
       "kind": "function",
       "signature": "(self, value: Any, expected: type) -> None"
+     },
+     "_runs_type_rules": {
+      "decorators": [
+       "property"
+      ],
+      "doc": "",
+      "kind": "function",
+      "signature": "(self) -> bool"
      },
      "_validate_named_facade": {
       "doc": "Named-facade extra check after the inherited path. Default is none.",

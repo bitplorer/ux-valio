@@ -3,17 +3,21 @@
 
 from __future__ import annotations
 
+import annotationlib
 import copy
 import functools
 import operator
 import re
+import sys
 import types
 import typing
 import weakref
 from collections.abc import (
+    AsyncIterable,
     Callable as AbcCallable,
     Collection,
     Container,
+    Iterable,
     Mapping,
     MutableMapping,
     MutableSequence,
@@ -22,8 +26,11 @@ from collections.abc import (
     Set as AbstractSet,
 )
 from contextvars import ContextVar
-from typing import Annotated, Any, Literal, TypeVar, Union, get_args, get_origin, get_type_hints, is_typeddict
+from typing import (
+    Annotated, Any, ForwardRef, Generic, Literal, TypeVar, Union, get_args, get_origin, get_type_hints, is_typeddict,
+)
 
+from ux_valio.descriptor import _owner_store_annotation
 from ux_valio.errors import continue_or_raise, raise_collected
 from ux_valio.pattern import PatternType
 from ux_valio.validators.base import (
@@ -46,7 +53,10 @@ _ELEMENT_ORIGINS = (
     list, tuple, set, frozenset,
     Sequence, MutableSequence, AbstractSet, MutableSet, Collection,
 )
+# A value of these holds no value of their arguments.
+_WITHOUT_ITEMS = (Literal, type, AbcCallable)
 _TYPE_ALIAS_TYPE = getattr(typing, "TypeAliasType", None)
+_NAMED_TYPES = (TypeVar, typing.TypeAliasType)  # they know the module they were written in
 
 
 def _peel_annotation(annotation: Any) -> Any:
@@ -249,6 +259,173 @@ def _read_hints(schema: Any) -> dict[str, Any]:
     return get_type_hints(schema, include_extras=True)
 
 
+def _list_rules(rule: Any) -> list[Any]:
+    """The validator, and those that it is composed of."""
+    return [rule] + [inner for item in getattr(rule, "validators", ()) for inner in _list_rules(item)]
+
+
+def _open_annotation(annotation: Any) -> tuple[Any, list[Any]]:
+    """The type below aliases, ``Annotated`` and a TypeVar, and the validators on the way."""
+    extras: list[Any] = []
+    while True:
+        annotation, found = _unwrap_field_annotation(annotation)
+        extras += [e for e in found if isinstance(e, ValidateProperty)]
+        peeled = _peel_annotation(annotation)
+        if isinstance(peeled, TypeVar):
+            peeled = Union[peeled.__constraints__] if peeled.__constraints__ else peeled.__bound__
+        if peeled is annotation or peeled is _PeelFail:
+            return annotation, extras
+        annotation = peeled
+
+
+def _list_type_args(annotation: Any, scope: Any) -> list[tuple[Any, Any]]:
+    """The type arguments of a TypedDict and its bases, each with the scope it was written in.
+
+    The rule check does not see them: a key has only the bound.
+    """
+    args = [(arg, scope) for arg in get_args(annotation)]
+    schema = get_origin(annotation) or annotation
+    for base in getattr(schema, "__orig_bases__", ()):
+        if get_origin(base) is not Generic:
+            args += _list_type_args(base, schema)
+    return args
+
+def _is_opaque(origin: Any) -> bool:
+    """A class that is no collection, such as a store: its type arguments say what it handles, not what it holds.
+
+    A protocol is not one: a list may fit it.
+    """
+    if not isinstance(origin, type) or is_typeddict(origin) or origin in (Union, types.UnionType):
+        return False
+    return not (getattr(origin, "_is_protocol", False) or issubclass(origin, (Iterable, AsyncIterable, Container)))
+
+
+def _read_name(name: Any, scope: Any) -> Any:
+    """A quoted name in a type, read where ``scope`` (a class, an alias or a TypeVar) was written."""
+    ref = ForwardRef(name) if isinstance(name, str) else name
+    try:
+        if ref.__forward_module__ or getattr(ref, "__owner__", None):  # it knows its own scope
+            return ref.evaluate()
+        module = sys.modules.get(scope.__module__)
+        return ref.evaluate(globals=vars(module) if module else {}, owner=scope)
+    except AttributeError as err:  # ``module.Name``
+        raise NameError(str(err), name=err.name) from err
+
+
+def _read_type_rules(annotation: Any, scope: Any) -> tuple[list[Any], list[NameError]]:
+    """Every validator that a type carries, at any place, and the names that cannot be read.
+
+    With such a name the type counts as unreadable: the validators are only those in sight.
+    ``scope`` is where the type was written. Inside an opaque class only a validator that is
+    written there counts, not the keys of a TypedDict, and a name may stay unread.
+    """
+    found: list[Any] = []
+    missing: list[NameError] = []
+    passed: dict[tuple[int, int, bool], Any] = {}  # holds the types: an id is only unique while they live
+    todo = [(annotation, scope, False)]
+    while todo:
+        annotation, scope, inside = todo.pop()
+        key = (id(annotation), id(scope), inside)
+        if key in passed:
+            continue
+        passed[key] = annotation, scope
+        try:
+            if isinstance(annotation, (str, ForwardRef)):
+                annotation = _read_name(annotation, scope)
+            if isinstance(annotation, _NAMED_TYPES):
+                scope = annotation
+            origin = get_origin(annotation) or annotation
+            if origin in _WITHOUT_ITEMS:
+                continue
+            for extra in getattr(annotation, "__metadata__", ()):
+                found += _list_rules(extra) if isinstance(extra, ValidateProperty) else []
+            args = get_args(annotation)
+            parts = [_peel_annotation(annotation), _peel_annotation(origin), *(args[:1] if origin is Annotated else args)]
+            if isinstance(annotation, TypeVar):
+                parts += [*annotation.__constraints__, annotation.__bound__]
+        except NameError as err:
+            if not inside:
+                missing.append(err)
+            continue
+        inside = inside or _is_opaque(origin)
+        todo += [(part, scope, inside) for part in parts]
+        if not isinstance(origin, type):
+            continue
+        if is_typeddict(origin) or issubclass(origin, tuple) and hasattr(origin, "_fields"):
+            if inside:
+                continue
+            try:
+                keys = _read_hints(origin)
+            except (NameError, AttributeError) as err:  # AttributeError: a quoted ``module.Name``
+                missing.append(NameError(str(err), name=err.name))
+                keys = annotationlib.get_annotations(origin, format=annotationlib.Format.FORWARDREF)
+            todo += [(part, origin, inside) for part in keys.values()]
+            on_keys = [_read_key_validator(origin, key) for key in keys]
+            found += [rule for item in on_keys if item is not None for rule in _list_rules(item)]
+        for cls in origin.__mro__:
+            todo += [(base, cls, inside) for base in cls.__dict__.get("__orig_bases__", ())]
+    return found, missing
+
+
+def _reject_unreached(annotation: Any, scope: Any, where: str, passed: dict[int, Any]) -> None:
+    """TypeError for a rule at a place that ``_KeyRules._descend`` does not visit."""
+    if id(annotation) in passed or isinstance(annotation, (str, ForwardRef)):
+        return  # a quoted name inside a type: the type door refuses every value
+    passed[id(annotation)] = annotation
+    if isinstance(annotation, _NAMED_TYPES):
+        scope = annotation
+    opened, extras = _open_annotation(annotation)
+    parts = [part for extra in extras for part in _read_run_types(extra)]
+    origin = get_origin(opened) or opened
+    lost: list[tuple[Any, Any]] = []
+    if is_typeddict(origin):
+        parts += _read_hints(origin).values()
+        lost = _list_type_args(opened, scope)
+    elif origin in (Union, types.UnionType, dict, Mapping, MutableMapping, *_ELEMENT_ORIGINS):
+        parts += get_args(opened)
+    else:
+        lost = [(opened, scope)]
+    for item, written_in in lost:
+        if _read_type_rules(item, written_in)[0]:
+            raise TypeError(f"{where}: a rule inside {opened} would not run, use a list, tuple, set or dict")
+    for part in parts:
+        _reject_unreached(part, scope, where, passed)
+
+
+def _read_run_types(field: Any) -> list[Any]:
+    """The types whose rules run when ``field`` checks a value."""
+    items = [item for item in _list_rules(field) if item._runs_type_rules]
+    for item in items:
+        item._take_subscript_annotation()
+    return [item.annotation for item in items if item.annotation is not None]
+
+
+def _reject_unreached_rules(field: Any, owner: type, at_bind: bool) -> bool:
+    """TypeError if a rule in the type of the field would not run. False if the type cannot be read yet.
+
+    With a value to check, an unreadable type that has a rule in sight is a NameError.
+    """
+    where = f"{owner.__name__}.{field.name}"
+    written = _owner_store_annotation((getattr(owner, "__annotations__", None) or {}).get(field.name))[1]
+    run = _read_run_types(field)
+    in_written, missing = _read_type_rules(written, owner)
+    in_run = []
+    for annotation in run:
+        rules, names = _read_type_rules(annotation, owner)
+        in_run += rules
+        missing += names
+    if missing:
+        if not at_bind and (in_written or in_run):
+            raise NameError(f"{where}: {missing[0]}, so its validators cannot be read", name=missing[0].name)
+        return False
+    passed: dict[int, Any] = {}
+    for annotation in (written, *run):
+        _reject_unreached(annotation, owner, where, passed)
+    # ``_KeyRules`` runs the type of a key, whatever validator the key has.
+    if not is_typeddict(owner) and {id(rule) for rule in in_written} - {id(rule) for rule in in_run}:
+        raise TypeError(f"{where}: {type(field).__name__} does not run the rules in the type, use Validator()")
+    return True
+
 def _typed_dict_match(value: Any, annotation: Any, seen: Any) -> bool:
     """Mapping vs TypedDict using the metaclass keys, not a second parser.
 
@@ -327,7 +504,7 @@ class _KeyRules:
     """Run the validators of TypedDict keys, wherever the annotation has them.
 
     The type door already accepted the value. ``mapping`` is the TypedDict
-    the hooks get as ``self``; it is None outside of one. ``place`` is the
+    the hooks get as ``self``, or the object that has the field. ``place`` is the
     container and key that hold the value.
     """
 
@@ -345,18 +522,12 @@ class _KeyRules:
     def visit(
         self, value: Any, annotation: Any, label: Any, mapping: Any = None, place: Any = None, attr: Any = None
     ) -> None:
-        extras = [] if attr is None else [attr]
-        while True:
-            annotation, found = _unwrap_field_annotation(annotation)
-            extras += [e for e in found if isinstance(e, ValidateProperty) and e is not attr]
-            peeled = _peel_annotation(annotation)
-            if isinstance(peeled, TypeVar):
-                peeled = Union[peeled.__constraints__] if peeled.__constraints__ else peeled.__bound__
-            if peeled is annotation or peeled is _PeelFail:
-                break
-            annotation = peeled
+        annotation, found = _open_annotation(annotation)
+        extras = [e for e in found if e is not attr]
+        if attr is not None:
+            extras.insert(0, attr)
         errors: list[BaseException] = []
-        for extra in extras if mapping is not None else ():
+        for extra in extras:
             try:
                 value = self._run(extra, value, label, mapping, place)
             except Exception as err:
@@ -465,23 +636,29 @@ class _KeyRules:
         raise first or TypeError(f"{label} fits no member of its type")
 
 
-def _validate_typed_dict(owner: Any, value: Any, annotation: Any = None) -> None:
-    """Run key validators on every TypedDict in the value.
+def _validate_typed_dict(owner: Any, value: Any, annotation: Any = None, instance: Any = None) -> None:
+    """Run the validators inside the type: on the keys of a TypedDict, and in ``Annotated``.
 
     ``name: str = StringValidator()`` on the TypedDict is the same default
     as a dataclass field: ``type`` calls ``__set_name__``, so ``_owner``
     is that class. ``pre_set`` write-back then ``post_set``. ``self`` in
-    those hooks is the mapping.
+    those hooks is the mapping. Outside of a TypedDict it is ``instance``.
     """
     if annotation is None:
         annotation = getattr(owner, "annotation", None)
     if annotation is None or value is None:
         return
-    _KeyRules(getattr(owner, "collect_all", True)).visit(value, annotation, getattr(owner, "name", None))
+    name, holder = getattr(owner, "name", None), [value]
+    _KeyRules(getattr(owner, "collect_all", True)).visit(value, annotation, name, instance, (holder, 0))
+    if holder[0] is not value and holder[0] != value:
+        # Only the field's own validator can replace what is stored.
+        raise TypeError(f"{name}: a validator in Annotated changed the value, make it the default of the field")
 
 
 class TypeValidator(ValidateProperty):
     """Single-concern type door. ``is_instance_of`` owns the origin tables."""
+
+    _runs_type_rules = True
 
     def validate(self, instance: Any = None, value: Any = None) -> None:
         self._validate_type(instance, value)

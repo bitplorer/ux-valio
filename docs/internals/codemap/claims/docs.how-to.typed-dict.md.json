@@ -2,6 +2,11 @@
  "docs/how-to/typed-dict.md": {
   "claims": [
    {
+    "kind": "env",
+    "resolved": false,
+    "text": "TYPE_CHECKING"
+   },
+   {
     "kind": "import",
     "resolved": true,
     "text": "ux_valio:EmailValidator"

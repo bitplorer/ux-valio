@@ -20,6 +20,7 @@
    "tests/test_pattern_package.py",
    "tests/test_sealed_hangs.py",
    "tests/test_typed_dict_schema.py",
+   "tests/test_unreached_rules.py",
    "tests/test_validator_compose.py",
    "tests/typing/field_str.py"
   ],
@@ -54,12 +55,14 @@
    "module_level": {
     "stdlib": [
      "__future__",
+     "annotationlib",
      "collections.abc",
      "contextvars",
      "copy",
      "functools",
      "operator",
      "re",
+     "sys",
      "types",
      "typing",
      "weakref"
@@ -70,6 +73,7 @@
   "imports_internal": {
    "function_level": [],
    "module_level": [
+    "ux_valio.descriptor",
     "ux_valio.errors",
     "ux_valio.pattern",
     "ux_valio.validators.base",
@@ -380,17 +384,41 @@
     "public": false,
     "signature": "(typ: type, matcher: Any)"
    },
+   "_is_opaque": {
+    "doc": "A class that is no collection, such as a store: its type arguments say what it handles, not what it holds.",
+    "kind": "function",
+    "public": false,
+    "signature": "(origin: Any) -> bool"
+   },
    "_isinstance_closed": {
     "doc": "",
     "kind": "function",
     "public": false,
     "signature": "(value: Any, target: Any) -> bool"
    },
+   "_list_rules": {
+    "doc": "The validator, and those that it is composed of.",
+    "kind": "function",
+    "public": false,
+    "signature": "(rule: Any) -> list[Any]"
+   },
+   "_list_type_args": {
+    "doc": "The type arguments of a TypedDict and its bases, each with the scope it was written in.",
+    "kind": "function",
+    "public": false,
+    "signature": "(annotation: Any, scope: Any) -> list[tuple[Any, Any]]"
+   },
    "_mapping_match": {
     "doc": "",
     "kind": "function",
     "public": false,
     "signature": "(value: Any, args: tuple[Any, ...], seen: Any) -> bool"
+   },
+   "_open_annotation": {
+    "doc": "The type below aliases, ``Annotated`` and a TypeVar, and the validators on the way.",
+    "kind": "function",
+    "public": false,
+    "signature": "(annotation: Any) -> tuple[Any, list[Any]]"
    },
    "_peel_annotation": {
     "doc": "",
@@ -413,6 +441,36 @@
     "public": false,
     "signature": "(schema: Any, key: str) -> Any"
    },
+   "_read_name": {
+    "doc": "A quoted name in a type, read where ``scope`` (a class, an alias or a TypeVar) was written.",
+    "kind": "function",
+    "public": false,
+    "signature": "(name: Any, scope: Any) -> Any"
+   },
+   "_read_run_types": {
+    "doc": "The types whose rules run when ``field`` checks a value.",
+    "kind": "function",
+    "public": false,
+    "signature": "(field: Any) -> list[Any]"
+   },
+   "_read_type_rules": {
+    "doc": "Every validator that a type carries, at any place, and the names that cannot be read.",
+    "kind": "function",
+    "public": false,
+    "signature": "(annotation: Any, scope: Any) -> tuple[list[Any], list[NameError]]"
+   },
+   "_reject_unreached": {
+    "doc": "TypeError for a rule at a place that ``_KeyRules._descend`` does not visit.",
+    "kind": "function",
+    "public": false,
+    "signature": "(annotation: Any, scope: Any, where: str, passed: dict[int, Any]) -> None"
+   },
+   "_reject_unreached_rules": {
+    "doc": "TypeError if a rule in the type of the field would not run. False if the type cannot be read yet.",
+    "kind": "function",
+    "public": false,
+    "signature": "(field: Any, owner: type, at_bind: bool) -> bool"
+   },
    "_tuple_match": {
     "doc": "",
     "kind": "function",
@@ -432,10 +490,10 @@
     "signature": "(annotation: Any) -> tuple[Any, tuple[Any, ...]]"
    },
    "_validate_typed_dict": {
-    "doc": "Run key validators on every TypedDict in the value.",
+    "doc": "Run the validators inside the type: on the keys of a TypedDict, and in ``Annotated``.",
     "kind": "function",
     "public": false,
-    "signature": "(owner: Any, value: Any, annotation: Any=None) -> None"
+    "signature": "(owner: Any, value: Any, annotation: Any=None, instance: Any=None) -> None"
    },
    "fits_only_as_bool": {
     "doc": "``value`` fits, but only because ``True`` or ``False`` in it counts as an ``int``.",

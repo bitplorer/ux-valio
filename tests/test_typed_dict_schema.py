@@ -243,9 +243,9 @@ def test_typed_dict_checker_is_cached_across_validate():
     previous = base_mod._validate_typed_dict_fn
     calls: list[object] = []
 
-    def _counting(owner, value, annotation=None):
+    def _counting(owner, value, annotation=None, instance=None):
         calls.append(value)
-        return _validate_typed_dict(owner, value, annotation)
+        return _validate_typed_dict(owner, value, annotation, instance)
 
     base_mod._validate_typed_dict_fn = _counting
     try:

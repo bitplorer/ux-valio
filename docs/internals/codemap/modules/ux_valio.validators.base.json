@@ -164,6 +164,11 @@
       "kind": "function",
       "signature": "(self, value: Any) -> None"
      },
+     "_reject_unreached_rules": {
+      "doc": "",
+      "kind": "function",
+      "signature": "(self, owner: type, at_bind: bool=False) -> None"
+     },
      "_run_post_delete": {
       "doc": "",
       "kind": "function",
@@ -329,7 +334,7 @@
     "doc": "TypedDict key walk. Loads ``_validate_typed_dict`` at most once.",
     "kind": "function",
     "public": false,
-    "signature": "(owner: Any, value: Any) -> None"
+    "signature": "(owner: Any, value: Any, instance: Any=None) -> None"
    }
   }
  }
