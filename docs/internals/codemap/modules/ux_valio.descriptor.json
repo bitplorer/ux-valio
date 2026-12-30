@@ -75,7 +75,7 @@
      "__init__": {
       "doc": "",
       "kind": "function",
-      "signature": "(self, name: str | None=None, default: Any=None, default_factory: Any=None, doc: str | None=None, debug: bool | None=None, logger: Any=_UNSET, collect_all: Any=_UNSET, *, _opts: _Opts | None=None) -> None"
+      "signature": "(self, name: str | None=None, default: Any=None, default_factory: Any=None, doc: str | None=None, debug: bool | None=None, logger: Any=_UNSET, collect_all: Any=_UNSET, message: Any=None, *, _opts: _Opts | None=None) -> None"
      },
      "__set__": {
       "doc": "",
@@ -257,7 +257,7 @@
       ],
       "doc": "",
       "kind": "function",
-      "signature": "(cls, *, debug: bool | None=None, default: Any=None, default_factory: Any=None, doc: str | None=None, logger: Any=_UNSET, collect_all: Any=_UNSET) -> '_Opts'"
+      "signature": "(cls, *, debug: bool | None=None, default: Any=None, default_factory: Any=None, doc: str | None=None, logger: Any=_UNSET, collect_all: Any=_UNSET, message: Any=None) -> '_Opts'"
      },
      "keeps_nesting": {
       "doc": "",
@@ -275,7 +275,7 @@
      "overlay": {
       "doc": "",
       "kind": "function",
-      "signature": "(self, *, debug: bool | None=None, default: Any=None, default_factory: Any=None, doc: str | None=None, logger: Any=_UNSET, collect_all: Any=_UNSET) -> '_Opts'"
+      "signature": "(self, *, debug: bool | None=None, default: Any=None, default_factory: Any=None, doc: str | None=None, logger: Any=_UNSET, collect_all: Any=_UNSET, message: Any=None) -> '_Opts'"
      }
     },
     "public": false
@@ -321,6 +321,12 @@
     "kind": "function",
     "public": false,
     "signature": "(annotation: Any) -> tuple[Any, ...] | None"
+   },
+   "_without_none": {
+    "doc": "",
+    "kind": "function",
+    "public": false,
+    "signature": "(annotation: Any) -> Any"
    },
    "is_subclass_of": {
     "doc": "Owner annotation vs validator annotation at bind.",

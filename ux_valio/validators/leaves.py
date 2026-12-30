@@ -487,6 +487,9 @@ class PatternValidator(ValidateProperty):
                 f"{self.name} pattern must be str or bytes, "
                 f"got {type(source).__name__} type instead"
             )
+        for longest in (getattr(self, "length", None), getattr(self, "max_length", None)):
+            if longest is not None and len(matched) > longest:
+                return  # The length rule refuses it, and a pattern can be slow on a long text.
         if not PatternValidator._compiled_finder(self, source).findall(matched):
             label = pattern.alias if isinstance(pattern, PatternType) and pattern.alias else pattern
             raise ValueError(f"{self.name} must have the pattern {label}")

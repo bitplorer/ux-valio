@@ -47,6 +47,9 @@ class EmailValidator(StringValidator):
     More than 254 characters is rejected before any regex runs.
     """
 
+    message = "Enter an e-mail address like name@example.com."
+    _own_max_length = _EMAIL_MAX_LENGTH  # ``read_fields`` asks whether the pattern is bound
+
     def __init__(self, pattern: Any = _EMAIL_PATTERN, **kwargs: Any) -> None:
         super().__init__(pattern=pattern, **kwargs)
 
@@ -151,6 +154,8 @@ class URLValidator(StringValidator):
     This checks the form only. It does not make a URL safe for the server
     to fetch: the host may be private.
     """
+
+    message = "Enter a web address like https://example.com."
 
     def __init__(self, schemes: Collection[str] = ("http", "https"), **kwargs: Any) -> None:
         if isinstance(schemes, str):

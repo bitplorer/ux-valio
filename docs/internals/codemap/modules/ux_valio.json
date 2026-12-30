@@ -5,6 +5,7 @@
    "benches/measure_product_setattr.py",
    "docs/explanation/honesty.md",
    "docs/how-to/compose.md",
+   "docs/how-to/forms.md",
    "docs/how-to/hang.md",
    "docs/how-to/logging.md",
    "docs/how-to/typed-dict.md",
@@ -41,6 +42,7 @@
    "tests/test_expiry_validator.py",
    "tests/test_falsy_defaults.py",
    "tests/test_field_errors.py",
+   "tests/test_fill.py",
    "tests/test_generics_honesty.py",
    "tests/test_gstin.py",
    "tests/test_hooks_namespace.py",
@@ -88,7 +90,8 @@
    "tests/test_validator_generic.py",
    "tests/typing/field_custom.py",
    "tests/typing/field_str.py",
-   "tests/typing/field_user.py"
+   "tests/typing/field_user.py",
+   "tests/typing/form_fill.py"
   ],
   "doc": "ux-valio public surface.",
   "exported_as": [
@@ -111,6 +114,7 @@
     "ux_valio.descriptor",
     "ux_valio.errors",
     "ux_valio.facades",
+    "ux_valio.forms",
     "ux_valio.pattern",
     "ux_valio.validators",
     "ux_valio.validators.async_bridge"
@@ -149,7 +153,9 @@
    "EnumValidator",
    "ExpiryValidator",
    "FSSAIValidator",
+   "FieldError",
    "FloatValidator",
+   "FormErrors",
    "GSTINValidator",
    "GTINValidator",
    "HSNCodeValidator",
@@ -227,6 +233,9 @@
    "Word",
    "WordBoundary",
    "__version__",
+   "fill",
+   "is_form",
+   "read_fields",
    "wait_tasks"
   ],
   "symbols": {}

@@ -148,6 +148,7 @@ class Validator(ValidateProperty[T]):
         debug: bool | None = None,
         logger: Any = _UNSET,
         collect_all: Any = _UNSET,
+        message: Any = None,
     ) -> None:
         if required is not None and not isinstance(required, bool):
             raise TypeError(
@@ -183,6 +184,7 @@ class Validator(ValidateProperty[T]):
             debug=debug,
             logger=logger,
             collect_all=collect_all,
+            message=message,
         )
         self._active_units = _specified_units(self)
         # Four slots: plan | apply (Rust FFI) | run (Python closed entry) |

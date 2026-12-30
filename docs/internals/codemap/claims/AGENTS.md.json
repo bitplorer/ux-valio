@@ -34,6 +34,11 @@
    {
     "kind": "module",
     "resolved": true,
+    "text": "ux_valio/forms.py"
+   },
+   {
+    "kind": "module",
+    "resolved": true,
     "text": "ux_valio/pattern/"
    },
    {

@@ -458,7 +458,11 @@ class HookHost:
         self, funcs: tuple[Callable[..., Any], ...], instance: Any, value: Any
     ) -> Any:
         for func in funcs:
-            value = invoke_callable(func, instance, value)
+            try:
+                value = invoke_callable(func, instance, value)
+            except Exception as err:
+                err.from_hook = True  # type: ignore[attr-defined]  # ``fill`` asks who raised it
+                raise
         return value
 
     def _spawn_closed_tasks(
@@ -571,6 +575,7 @@ class HookHost:
             try:
                 invoke_callable(func, instance, value)
             except Exception as err:
+                err.from_hook = True  # type: ignore[attr-defined]
                 continue_or_raise(collect_all, errors, err)
         raise_collected(errors, name=name)
 
