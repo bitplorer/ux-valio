@@ -13,7 +13,7 @@ from typing import Any
 
 from ux_valio.facades.typed import StringValidator
 
-_CA = re.compile(r"[A-Z]\d[A-Z] \d[A-Z]\d")
+_CA = re.compile(r"[A-Z][0-9][A-Z] [0-9][A-Z][0-9]")
 
 class CAPostalCodeValidator(StringValidator):
     """Canadian postal code: ``A1A 1A1``.

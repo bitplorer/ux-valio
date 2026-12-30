@@ -243,7 +243,8 @@ locked = IntegerValidator(eq=2)                       # only 2
 ```
 
 Strings compare lexicographically: `StringValidator(min_value="B")`
-rejects `"Ace"`.
+rejects `"Ace"`. With any bound, NaN and infinity (`float` or `Decimal`)
+are a `ValueError`.
 
 ## `multiple_of`
 

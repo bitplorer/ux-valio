@@ -68,7 +68,7 @@ class AadhaarCardValidator(StringValidator):
         if (
             not isinstance(value, str)
             or len(value) != 12
-            or not value.isdigit()
+            or not (value.isascii() and value.isdigit())
             or value[0] in "01"
         ):
             return False

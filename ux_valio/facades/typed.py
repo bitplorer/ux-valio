@@ -18,6 +18,7 @@ import re
 import uuid
 from typing import Any
 
+from ux_valio.validators._native import _reject_ip_string
 from ux_valio.validators.facade import Validator
 
 
@@ -226,17 +227,6 @@ _IP_EXTRA_SKIP: contextvars.ContextVar[bool] = contextvars.ContextVar(
 )
 
 
-def _reject_unless_ip(owner: Any, value: Any, parser: Any, label: str) -> None:
-    if value is None:
-        return
-    try:
-        parser(value)
-    except (ValueError, ipaddress.AddressValueError) as err:
-        raise ValueError(
-            f"{owner.name} expects a valid {label}, got {value} as value instead"
-        ) from err
-
-
 def _skip_native_ip_extra(owner: Any, value: Any) -> bool:
     """Skip the named extra when this ``validate`` already ran ``apply_ip``.
 
@@ -284,7 +274,7 @@ class IPv4Validator(StringValidator):
     def _validate_named_facade(self, instance: Any = None, value: Any = None) -> None:
         if _skip_native_ip_extra(self, value):
             return
-        _reject_unless_ip(self, value, ipaddress.IPv4Address, "IPv4 address")
+        _reject_ip_string(self, value, ipaddress.IPv4Address, "IPv4 address")
 
 
 class IPv6Validator(StringValidator):
@@ -301,7 +291,7 @@ class IPv6Validator(StringValidator):
     def _validate_named_facade(self, instance: Any = None, value: Any = None) -> None:
         if _skip_native_ip_extra(self, value):
             return
-        _reject_unless_ip(self, value, ipaddress.IPv6Address, "IPv6 address")
+        _reject_ip_string(self, value, ipaddress.IPv6Address, "IPv6 address")
 
 
 class IPAddressValidator(StringValidator):
@@ -318,7 +308,7 @@ class IPAddressValidator(StringValidator):
     def _validate_named_facade(self, instance: Any = None, value: Any = None) -> None:
         if _skip_native_ip_extra(self, value):
             return
-        _reject_unless_ip(self, value, ipaddress.ip_address, "IP address")
+        _reject_ip_string(self, value, ipaddress.ip_address, "IP address")
 
 
 class EnumValidator(Validator[enum.Enum]):

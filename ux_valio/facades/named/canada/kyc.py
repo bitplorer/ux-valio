@@ -27,7 +27,7 @@ class CanadianSINValidator(StringValidator):
 
     @staticmethod
     def _is_valid_sin(value: Any) -> bool:
-        if not isinstance(value, str) or len(value) != 9 or not value.isdigit():
+        if not isinstance(value, str) or len(value) != 9 or not (value.isascii() and value.isdigit()):
             return False
         if value == "000000000":
             return False

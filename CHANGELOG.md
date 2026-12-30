@@ -23,6 +23,14 @@
   more job builds ``native/`` and runs the whole suite with it. Pushes run
   CI on main only; a pull request runs it once per commit.
 
+- Stricter values, the same on the host and in ``native/``. With any
+  bound, a float or ``Decimal`` that is NaN or infinite is a
+  ``ValueError``. ``URLValidator`` takes ``http`` and ``https`` only
+  (``schemes=`` for others), wants a host, and refuses characters that do
+  not belong in a URL. ``HostnameValidator`` refuses every spelling of an
+  IPv4 address. An IPv6 zone has only letters, digits and ``._~-``.
+  Digits of IDs are ASCII only.
+
 - ``field.errors`` holds only errors that were not raised (``debug=False``
   and background tasks): the last 20, without tracebacks. Before, it kept
   every error of every instance, and the values in its traceback, until

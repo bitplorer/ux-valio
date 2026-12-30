@@ -50,7 +50,7 @@ class PaymentCardValidator(StringValidator):
 
     @staticmethod
     def _luhn_correctness(card_number: str) -> bool:
-        if not card_number.isdigit():
+        if not (card_number.isascii() and card_number.isdigit()):
             return False
         total = 0
         odd = True

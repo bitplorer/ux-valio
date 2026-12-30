@@ -72,7 +72,7 @@ class CINValidator(StringValidator):
         if not type(self)._is_valid_cin(value):
             raise ValueError(f"{self.name} is not a valid CIN")
 
-_UDYAM = re.compile(r"UDYAM-[A-Z]{2}-\d{2}-\d{7}")
+_UDYAM = re.compile(r"UDYAM-[A-Z]{2}-[0-9]{2}-[0-9]{7}")
 
 
 class UdyamValidator(StringValidator):

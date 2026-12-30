@@ -16,6 +16,7 @@
   "imported_by": {
    "function_level": [],
    "module_level": [
+    "ux_valio.facades.typed",
     "ux_valio.validators.facade"
    ],
    "type_checking": []
@@ -36,6 +37,7 @@
      "ipaddress",
      "operator",
      "pathlib",
+     "re",
      "types",
      "typing",
      "uuid"
@@ -262,7 +264,7 @@
     "signature": "(owner: Any) -> None"
    },
    "_reject_ip_string": {
-    "doc": "KEEP IP ``ValueError`` wording. Same text as ``_reject_unless_ip``.",
+    "doc": "KEEP IP ``ValueError`` wording. The facade and the native bridge share it.",
     "kind": "function",
     "public": false,
     "signature": "(owner: Any, value: Any, parser: Any, label: str) -> None"

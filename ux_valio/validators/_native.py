@@ -69,6 +69,7 @@ import datetime
 import decimal
 import enum
 import ipaddress
+import re
 import pathlib
 import types
 import uuid
@@ -81,6 +82,7 @@ from ux_valio.validators.leaves import TypeValidator
 from ux_valio.validators.length import LengthValidator
 from ux_valio.validators.value import ValueValidator
 
+_IP_ZONE = re.compile(r"[A-Za-z0-9._~-]+")
 _native_mod: Any | None = None
 _probed = False
 
@@ -284,6 +286,8 @@ def _raise_native_bound_miss(owner: Any, fail: Any, value: Any) -> None:
             raise ValueError(
                 f"{owner.name} expect the value {of_value}, got {value} as value instead"
             )
+        case kinds.NotFinite:
+            raise ValueError(f"{owner.name} expect a finite number, got {value} instead")
         case kinds.MinLength:
             min_length = owner.min_length
             raise ValueError(
@@ -346,7 +350,7 @@ def _raise_host_value_type_miss(owner: Any, value: Any) -> None:
     ``i64`` extract; Float is ``f64``. Python ``True`` is ``int``
     (load-bearing) so an Integer plan never reaches this raise for
     ``True``. ``int`` / ``bool`` are not ``float``. NaN / ±inf are
-    ``float`` and reach apply. ``None`` is skipped by the caller.
+    ``float`` and reach apply, which refuses them. ``None`` is skipped by the caller.
     ``collect_all`` continues into host ``ValueValidator``. Open
     TypeValidator stays on the host — not a native FailKind.
     """
@@ -799,7 +803,7 @@ def _read_ip_facade(owner: Any) -> tuple[str, Any, str] | None:
     """``(kind, parser, label)`` for a closed IP facade. Else ``None``.
 
     Kind is the ``compile_ip`` argument (``ipv4`` / ``ipv6`` / ``ip``).
-    The parser and label match ``_reject_unless_ip`` on the facade.
+    The parser and label match the call on the facade.
     """
     if type(owner).__module__ != "ux_valio.facades.typed":
         return None
@@ -807,11 +811,17 @@ def _read_ip_facade(owner: Any) -> tuple[str, Any, str] | None:
 
 
 def _reject_ip_string(owner: Any, value: Any, parser: Any, label: str) -> None:
-    """KEEP IP ``ValueError`` wording. Same text as ``_reject_unless_ip``."""
+    """KEEP IP ``ValueError`` wording. The facade and the native bridge share it.
+
+    The stdlib takes any text as an IPv6 zone. Only letters, digits and
+    ``._~-`` are accepted here (the plain characters of RFC 6874).
+    """
     if value is None:
         return
     try:
         parser(value)
+        if isinstance(value, str) and "%" in value and _IP_ZONE.fullmatch(value.partition("%")[2]) is None:
+            raise ValueError("unsafe character in the zone")
     except (ValueError, ipaddress.AddressValueError) as err:
         raise ValueError(
             f"{owner.name} expects a valid {label}, got {value} as value instead"
