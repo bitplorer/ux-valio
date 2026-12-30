@@ -18,7 +18,7 @@ from typing import Any, Mapping, TypeVar, get_args, get_origin, get_type_hints, 
 from ux_valio.errors import ValidationErrors
 from ux_valio.validators.base import AllOf, ValidateProperty, _annotation_accepts
 from ux_valio.validators.facade import Validator
-from ux_valio.validators.leaves import _peel_annotation, _read_key_validator
+from ux_valio.validators.leaves import _peel_annotation, _read_key_validator, fits_only_as_bool
 
 T = TypeVar("T")
 
@@ -134,6 +134,8 @@ def fill(form: type[T], values: Mapping[str, Any]) -> T:
             unread.add(name)
             continue
         try:
+            if fits_only_as_bool(value, annotation):
+                raise TypeError("expect an int, got a bool")
             field.__set__(filled, value)
         except Exception as err:
             text = _tell(f"{form.__qualname__}.{name}", field, value, err, filled, unread)

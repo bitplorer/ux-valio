@@ -4,7 +4,8 @@
 import datetime
 import decimal
 from dataclasses import dataclass, field
-from typing import Annotated, NewType, Protocol, TypedDict, runtime_checkable
+from enum import IntEnum
+from typing import Annotated, NewType, NotRequired, Protocol, TypedDict, runtime_checkable
 
 import pytest
 
@@ -97,6 +98,71 @@ def test_blank_text_is_no_value_where_none_is_allowed():
 @pytest.mark.parametrize("value", ["36", 36.5, True, [36], {"a": 1}, 10**400])
 def test_a_wrong_type_is_refused(value):
     assert refused(Joining, GOOD | {"age": value}) == {"age": "Enter a whole number from 18 to 120."}
+
+
+class Size(IntEnum):
+    SMALL = 1
+
+
+class Seat(TypedDict):
+    row: int
+    free: NotRequired[bool]
+
+
+type Count = int
+
+
+@pytest.mark.parametrize("annotation, value", [
+    (int, True),
+    (int, False),
+    (int | None, True),
+    (Count, True),
+    (NewType("Points", int), True),
+    (int | str, True),
+    (list[int], [1, True]),
+    (list[int] | None, [True]),
+    (tuple[int, ...], (True,)),
+    (dict[str, int], {"a": True}),
+    (dict[str, list[int]], {"a": [True]}),
+    (Seat, {"row": True, "free": True}),
+    (list[Seat], [{"row": 1}, {"row": True}]),
+])
+def test_true_is_no_whole_number(annotation, value):
+    @dataclass
+    class Form:
+        value: annotation = Validator(debug=True)
+
+    assert list(refused(Form, {"value": value})) == ["value"]
+    assert Form(value).value == value  # in your own code Python's rule stays
+
+
+@pytest.mark.parametrize("annotation, value", [
+    (bool, True),
+    (bool | int, True),
+    (int | bool | None, False),
+    (list[int | bool], [1, True]),
+    (dict[str, bool], {"a": True}),
+    (object, True),
+    (Seat, {"row": 1, "free": True}),
+    (int, 1),
+    (int, Size.SMALL),
+    (Size, Size.SMALL),
+])
+def test_true_stays_where_the_type_has_bool_and_a_number_stays_a_number(annotation, value):
+    @dataclass
+    class Form:
+        value: annotation = Validator(debug=True)
+
+    assert fill(Form, {"value": value}).value is value
+
+
+def test_a_refused_true_reads_like_any_other_wrong_number():
+    @dataclass
+    class Form:
+        count: int = IntegerValidator(min_value=1)
+        told: int = IntegerValidator(message="How many?")
+
+    assert refused(Form, {"count": True, "told": True}) == {"count": "Enter a whole number, 1 or more.", "told": "How many?"}
 
 
 @pytest.mark.parametrize("value", [5, ["a"], {}, True])

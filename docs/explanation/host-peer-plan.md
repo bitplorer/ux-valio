@@ -272,7 +272,8 @@ whose ``.value`` is ``str``):
   ``EnumValidator`` stay on the host. An owner annotation of
   ``bool | None`` does not match ``BooleanValidator`` (bind
   ``TypeError``). Integer still treats ``True`` as ``int`` (that door
-  is unchanged).
+  is unchanged). ``fill`` refuses it before the door: a JSON ``true``
+  is no number.
 
 **Decimal type door (Door A lock).** Stored type is ``decimal.Decimal``
 only after host pre-validate. The scale/coerce rules below are locked.
