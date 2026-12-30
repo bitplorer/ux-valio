@@ -35,8 +35,9 @@
   ``OrderedDict``, ``Iterable``, a ``NamedTuple`` and similar) is a
   ``TypeError`` when the class is defined.
 
-- Checks of nested types do less work: a union asks once per value, and the
-  keys of a TypedDict are resolved once per class.
+- Checks of nested types do less work: in one assignment a TypedDict checks
+  a nested value once, also if several members of a union ask, and its keys
+  are resolved once per class.
 
 - CI runs on ubuntu, windows and macos. ``.gitattributes`` pins LF. One
   more job builds ``native/`` and runs the whole suite with it. Pushes run

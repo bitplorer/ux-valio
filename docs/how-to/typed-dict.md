@@ -70,6 +70,11 @@ In other containers (`deque`, `OrderedDict`, `Iterable`, a `NamedTuple`)
 the keys would not be checked, so the class definition raises a
 `TypeError`. Use a list, a tuple or a dict there.
 
+In one assignment a TypedDict checks a nested value once, also if several
+members of a union ask, so its hooks run once for it. A hook that changes
+a nested dict or list returns a new one: a refusal of the old object stays
+until the assignment ends.
+
 If the payload should be an object with ports and `post_set` persist,
 use a dataclass ([workflows](workflows.md)), not a TypedDict. TypedDict
 has no generated `__init__` field order for injecting a store — wrap it

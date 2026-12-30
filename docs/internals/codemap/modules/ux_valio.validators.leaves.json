@@ -57,6 +57,7 @@
      "collections.abc",
      "copy",
      "functools",
+     "operator",
      "re",
      "types",
      "typing",
@@ -286,6 +287,11 @@
       "kind": "function",
       "signature": "(self, value: Any, args: Any, label: Any, mapping: Any, place: Any) -> None"
      },
+     "_write_again": {
+      "doc": "After a roll back: the accepted writes. False if a hook changed the value since.",
+      "kind": "function",
+      "signature": "(self, known: _Visit) -> bool"
+     },
      "visit": {
       "doc": "",
       "kind": "function",
@@ -299,6 +305,29 @@
     "doc": "",
     "kind": "class",
     "methods": {},
+    "public": false
+   },
+   "_Visit": {
+    "bases": [],
+    "doc": "What the rules did to one container: ``changed`` keys, None if refused.",
+    "kind": "class",
+    "methods": {
+     "__init__": {
+      "doc": "",
+      "kind": "function",
+      "signature": "(self, value: Any) -> None"
+     },
+     "is_as_before": {
+      "doc": "",
+      "kind": "function",
+      "signature": "(self) -> bool"
+     },
+     "read": {
+      "doc": "",
+      "kind": "function",
+      "signature": "(self) -> tuple[list[Any], list[Any]]"
+     }
+    },
     "public": false
    },
    "_annotated_store_type": {
