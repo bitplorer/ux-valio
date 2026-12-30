@@ -3,8 +3,12 @@
 
 import collections
 import itertools
+import sys
+import types
 from collections.abc import AsyncIterator, Callable, Container, Iterable, Mapping, Sequence
-from typing import Annotated, Any, Generic, Literal, NamedTuple, NewType, TypeAliasType, TypedDict, TypeVar
+from typing import (
+    Annotated, Any, Generic, Literal, NamedTuple, NewType, Protocol, TypeAliasType, TypedDict, TypeVar, runtime_checkable,
+)
 
 import pytest
 
@@ -65,6 +69,11 @@ class ShortText(Text[Short]):
 
 class Bounded[T: Row](TypedDict):
     row: T
+
+
+@runtime_checkable
+class Sized[T](Protocol):
+    def __len__(self) -> int: ...
 
 
 class RowsAndStore(Repo[Row], list[Row]):
@@ -149,7 +158,7 @@ def test_a_rule_runs_or_is_refused_at_bind(names):
     "annotation",
     [
         AsyncIterator[Row], Container[Row], Page[Row], Item[Row], Pair[Row], Listed[Row],
-        RowItem, ShortText, list[ShortText], collections.deque[ShortText], RowsAndStore,
+        RowItem, ShortText, list[ShortText], collections.deque[ShortText], RowsAndStore, Sized[Row],
         collections.ChainMap[str, Row], list[collections.deque["Row"]],
         Repo[Short], Repo[list[Short]], list[Repo[Short]], collections.deque[Users | Row],
         Annotated[Any, Validator[collections.deque[Row]]()],
@@ -163,7 +172,7 @@ def test_other_places_are_refused_at_bind(annotation):
 @pytest.mark.parametrize(
     "annotation",
     [
-        Any, Nested, Deep, Rows, Tree, Point, Plain, Repo[int], collections.deque[Plain], Iterable[str],
+        Any, Nested, Deep, Rows, Tree, Point, Plain, Sized[int], Repo[int], collections.deque[Plain], Iterable[str],
         Callable[[Row], Row], type[Row], type[int], Literal["a"], str, Generic,
     ],
 )
@@ -228,6 +237,73 @@ def test_a_composed_validator_runs_the_rules(validator):
     box.x = {"role": "ok"}
     with pytest.raises(ValueError):
         box.x = {"role": "too long"}
+
+
+SHOP = """
+from typing import Annotated, NamedTuple, TypedDict, TYPE_CHECKING
+from ux_valio import StringValidator
+if TYPE_CHECKING:
+    from nowhere import Hidden
+class Repo[T]: pass
+class Users(Repo["User"]): pass
+class Kids(Repo[list["User"]]): pass
+class Tree(list["Tree"]): pass
+class Trees(tuple["Trees", ...]): pass
+class Bound[K: "User"](Repo[K]): pass
+class HiddenRepo(Repo["Hidden"]): pass
+class HiddenList(list["Hidden"]): pass
+class HiddenField(NamedTuple):
+    x: "Hidden"
+    y: int
+class Node[T](Repo["Node[T]"]): pass
+class Nodes[T](list["Nodes[T]"]): pass
+type Quoted = list["User"] | dict[str, "Tree"]
+class User: pass
+class Row(TypedDict):
+    role: str = StringValidator(max_length=4)
+class Rows(list["Row"]): pass
+class RuleRepo(Repo["Annotated[str, StringValidator(max_length=4)]"]): pass
+type RowAlias = frozenset[Rows]
+class HiddenAndRule(NamedTuple):
+    x: "Hidden"
+    row: Row
+"""
+
+
+@pytest.fixture
+def shop(monkeypatch):
+    module = types.ModuleType("valio_test_shop")
+    monkeypatch.setitem(sys.modules, module.__name__, module)
+    exec(SHOP, vars(module))
+    return module
+
+
+def test_a_quoted_name_is_read_in_its_own_module(shop):
+    for annotation in (shop.Users, shop.Users | None, list[shop.Users], shop.Kids, shop.Bound, shop.Bound[shop.User],
+                       shop.HiddenRepo, shop.Node, shop.Node[int]):
+        box = _bind(annotation)
+        with pytest.raises(TypeError, match="expect"):
+            box.x = 1
+    for cls in (shop.Users, shop.Kids, shop.Tree, shop.Trees, shop.HiddenRepo, shop.Node, shop.Nodes):
+        box = _bind(cls)
+        box.x = value = cls()
+        assert box.x is value
+    _bind(shop.Quoted)
+    for annotation in (shop.Rows, shop.RuleRepo, shop.RowAlias, shop.HiddenAndRule, Repo[shop.RuleRepo]):
+        with pytest.raises(TypeError, match="would not run"):
+            _bind(annotation)
+
+
+def test_a_name_that_can_never_be_read_does_not_stop_an_assignment(shop):
+    for annotation, value in (
+        (shop.HiddenList, shop.HiddenList([1])),
+        (shop.HiddenField, shop.HiddenField(1, 2)),
+        (list[shop.HiddenField], [shop.HiddenField(1, 2)]),
+    ):
+        box = _bind(annotation)
+        for _ in range(2):
+            box.x = value
+            assert box.x is value
 
 
 def test_a_name_that_is_defined_later_is_read_with_the_first_value():

@@ -70,13 +70,19 @@ A validator inside a type runs, or the class definition raises a
 `TypeError`. It runs in unions, lists, tuples, sets, dicts and
 TypedDicts. A type that carries a validator at any other place (`deque`,
 `Iterable`, a `NamedTuple`, a class that inherits from `list[Row]`)
-is refused. A name that is not defined yet is read with the first value.
+is refused. A name that is not defined yet is read with the next value. As
+long as it cannot be read (an import under `TYPE_CHECKING`), nothing is
+refused because of it.
 
 A class of your own that is no collection, such as a store `Repo[Row]` or
 `class Users(Repo[Row])`, is allowed: the value is checked with
 `isinstance`, and `Row` only says what the store handles. A validator
 written in its arguments (`Repo[Annotated[int, ...]]`) is refused, because
-it would not run.
+it would not run. A class with `__iter__` or `__contains__` counts as a
+collection, and so does a `Protocol`, because a list may fit it.
+
+If your own validator class overrides `validate`, call
+`super().validate(...)`: that runs the validators inside the type.
 
 `Annotated` works on a field of an ordinary class too:
 `tags: list[Annotated[str, StringValidator(max_length=9)]] = Validator()`.

@@ -93,7 +93,7 @@ def _read_fields(form: type) -> dict[str, Any]:
         field, where = f.default, f"{form.__qualname__}.{f.name}"
         if not f.init or not isinstance(field, ValidateProperty):
             raise TypeError(f"{where} has no validator, so a value from outside would not be checked")
-        rules = _list_rules(field) + _read_type_rules(f.type, form)
+        rules = _list_rules(field) + _read_type_rules(f.type, form, [])
         if any(rule.debug is False for rule in rules):
             raise TypeError(f"{where} has debug=False, which hides a refused value")
         if any(map(_has_effects, rules)):

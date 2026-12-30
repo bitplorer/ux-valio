@@ -55,12 +55,14 @@
    "module_level": {
     "stdlib": [
      "__future__",
+     "annotationlib",
      "collections.abc",
      "contextvars",
      "copy",
      "functools",
      "operator",
      "re",
+     "sys",
      "types",
      "typing",
      "weakref"
@@ -439,6 +441,12 @@
     "public": false,
     "signature": "(schema: Any, key: str) -> Any"
    },
+   "_read_name": {
+    "doc": "A quoted name in a type, read where ``scope`` (a class, an alias or a TypeVar) was written.",
+    "kind": "function",
+    "public": false,
+    "signature": "(name: Any, scope: Any) -> Any"
+   },
    "_read_run_types": {
     "doc": "The types whose rules run when ``field`` checks a value.",
     "kind": "function",
@@ -446,19 +454,19 @@
     "signature": "(field: Any) -> list[Any]"
    },
    "_read_type_rules": {
-    "doc": "Every validator that a type carries, at any place. ``scope``: the class whose module has quoted names.",
+    "doc": "Every validator that a type carries, at any place. ``scope``: where the type was written.",
     "kind": "function",
     "public": false,
-    "signature": "(annotation: Any, scope: Any) -> list[Any]"
+    "signature": "(annotation: Any, scope: Any, missing: list[NameError]) -> list[Any]"
    },
    "_reject_unreached": {
     "doc": "TypeError for a rule at a place that ``_KeyRules._descend`` does not visit.",
     "kind": "function",
     "public": false,
-    "signature": "(annotation: Any, scope: Any, passed: dict[int, Any]) -> None"
+    "signature": "(annotation: Any, scope: Any, passed: dict[int, Any], missing: list[NameError]) -> None"
    },
    "_reject_unreached_rules": {
-    "doc": "At bind: each rule in the type of the field runs, or TypeError. NameError if a name comes later.",
+    "doc": "TypeError if a rule in the type of the field would not run. NameError if a name cannot be read yet.",
     "kind": "function",
     "public": false,
     "signature": "(field: Any, owner: type) -> None"

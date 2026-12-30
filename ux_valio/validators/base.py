@@ -85,25 +85,25 @@ class ValidateProperty(HookHost, Property[T], ABC):
     """
 
     _runs_type_rules: Any = False  # True: ``validate`` calls ``_validate_type``
-    _unread_owner: type | None = None  # its types had a name that was not defined yet
+    _unread_owner: type | None = None  # its types have a name that cannot be read yet
 
     if TYPE_CHECKING:
         def __new__(cls, *args: Any, **kwargs: Any) -> Any: ...
 
     def __set_name__(self, owner: type, name: str) -> None:
         super().__set_name__(owner, name)
-        try:
-            self._reject_unreached_rules(owner)
-        except NameError:
-            self._unread_owner = owner  # asked again with the first value
+        self._reject_unreached_rules(owner)
         self._closed_uses_owner = is_typeddict(owner)
         self._warm_closed(owner)
 
     def _reject_unreached_rules(self, owner: type) -> None:
         from ux_valio.validators.leaves import _reject_unreached_rules
 
-        _reject_unreached_rules(self, owner)
-        self._unread_owner = None
+        try:
+            _reject_unreached_rules(self, owner)
+            self._unread_owner = None
+        except NameError:
+            self._unread_owner = owner  # asked again with the next value
 
     def __set__(self, obj: Any, value: Any) -> None:
         """Run the sealed set-phase list. A miss does not walk open MRO.
