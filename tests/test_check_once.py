@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""A nested value is checked a number of times that does not double with each level."""
+"""A nested value is checked once per question."""
 
 from typing import TypedDict
 
@@ -9,7 +9,7 @@ from ux_valio import StringValidator, Validator
 from ux_valio.validators import leaves
 
 DEPTH = 12
-LIMIT = 200  # twice per level would be over 4,000
+LIMIT = 200
 calls = []
 
 
