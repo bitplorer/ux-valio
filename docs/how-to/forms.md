@@ -69,10 +69,11 @@ read_rules(Joining)["password"]  # {"required": True, "min_length": 8}
 ```
 
 The names are `required`, `min_length`, `max_length`, `min_value` and
-`max_value`, and only those that are set are there. `required` means that the
-type has no `None` and the field no default, so a missing value is refused; blank text is refused only by another rule, such as
-`min_length=1`. Lengths are counted by Python `len`, after the `pre_validate`
-hooks. `fill` still decides.
+`max_value`, and only those that are set are there. `required` means that a
+missing value and an empty text are both refused. So a text field has it only
+with `required=True` or `min_length=`: without them `fill` takes `""`.
+Lengths are counted by Python `len`, after the `pre_validate` hooks. `fill`
+still decides.
 
 ## Rules
 

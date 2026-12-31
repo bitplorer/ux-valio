@@ -464,9 +464,9 @@ def test_the_fields_and_their_types():
 
 def test_the_rules_that_are_set():
     assert read_rules(Joining) == {
-        "email": {"required": True},
+        "email": {},
         "password": {"required": True, "min_length": 8, "max_length": 64},
-        "again": {"required": True},
+        "again": {},  # an empty text passes
         "age": {"required": True, "min_value": 18, "max_value": 120},
         "nick": {"max_length": 10},
         "news": {},
@@ -483,10 +483,35 @@ def test_the_rules_of_a_composition_are_the_strictest_that_always_hold():
 
     assert read_rules(Mixed) == {
         "both": {"required": True, "min_length": 2, "max_length": 5},
-        "one": {"required": True},
+        "one": {},
         "zero": {"min_value": 0},
         "asked": {},  # a hook may still give the value
     }
+
+
+@pytest.mark.parametrize("field", [
+    lambda **more: StringValidator(required=True, max_length=9, **more),
+    lambda **more: RequiredValidator(True, **more) & StringValidator(max_length=9),
+])
+def test_a_required_text_refuses_the_empty_text_as_the_browser_does(field):
+    @dataclass
+    class Named:
+        name: str = field()
+
+        @name.pre_validate
+        def strip(self, value: str) -> str:
+            return value[1:] if value == "-" else value
+
+    @dataclass
+    class Told:
+        name: str = field(message="Tell us your name.")
+
+    assert read_rules(Named) == {"name": {"required": True, "max_length": 9}}
+    assert [refused(Named, {"name": empty}) for empty in ("", "-", None)] == [{"name": "This field is required."}] * 3
+    assert refused(Told, {"name": ""}) == {"name": "Tell us your name."}
+    assert fill(Named, {"name": " "}).name == " "
+    with pytest.raises(ValueError, match="name requires value, got ''"):
+        Named("")
 
 
 def test_the_rules_of_what_fill_does_not_take_are_refused():

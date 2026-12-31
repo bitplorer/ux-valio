@@ -157,15 +157,15 @@ A non-callable factory is `TypeError` at construct.
 
 ## `required`
 
-`required=True` rejects **`None`**. It does **not** reject `""`. Empty
-string is `min_length=1`. Both together is the usual “must type
-something”:
+`required=True` rejects **`None`** and the empty text `""`, as `required`
+of an HTML field does. A text of spaces is a value: strip it in a
+`pre_validate` hook if it should not be one.
 
 ```python
-name: str = StringValidator(required=True, min_length=1)
+name: str = StringValidator(required=True)
 ```
 
-`User(name=None)` → required. `User(name="")` → min_length.
+`0`, `False` and an empty list are values too.
 Omitted `required` is optional (`None` may then hit `default`).
 
 ## `debug`

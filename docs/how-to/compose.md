@@ -19,15 +19,15 @@ do not multiple-inherit leaves. You do not write
 | int **or** str | `IntegerValidator() \| StringValidator()` | `Validator()` with no annotation — that accepts anything |
 | Present **and** at least 3 chars | `StringValidator(required=True, min_length=3)` | a hang `if not value` on top of `required` |
 
-`required=True` rejects `None`. `min_length=1` rejects `""`. Do not hang
-`if not value` on top of either — that repeats the door. Hang a rule the
+`required=True` rejects `None` and `""`. Do not hang
+`if not value` on top of it — that repeats the door. Hang a rule the
 leaves do not already own (reserved name, uniqueness, strip).
 
 ```python
 from dataclasses import dataclass
 from ux_valio import LengthValidator, RequiredValidator, StringValidator
 
-# Two leaves, one descriptor. None vs empty string are different doors.
+# Two leaves, one descriptor.
 tag: str = LengthValidator(min_length=3) & RequiredValidator(required=True)
 
 RESERVED = {"admin", "root", "system"}
