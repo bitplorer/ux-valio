@@ -124,7 +124,7 @@ facade. Hang `post_validate` on a port, same as username.
 | `ExpiryValidator` | field's store type | exclusive `expire_*` wall-clock |
 
 `PhoneNumberValidator` is a string facade. Pass `region="IN"` (required).
-The extra is `pip install ux-valio[phonenumbers]`. Without it the
+It needs the extra `phonenumbers` ([install](../tutorial.md)). Without it the
 constructor still exists; assignment that needs the engine raises a
 clear import error. KYC identity still runs in `examples/kyc.py`.
 

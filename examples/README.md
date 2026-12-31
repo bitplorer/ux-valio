@@ -48,6 +48,6 @@ python examples/validator_kwargs.py
 ```
 
 `kyc.py` uses optional extra `phonenumbers` for the IN phone door
-(`pip install ux-valio[phonenumbers]`). Identity ∩ registry still run when
+([install](../docs/tutorial.md)). Identity ∩ registry still run when
 the extra is missing. Production installs the extra and keeps
 `PhoneNumberValidator(region="IN")`.

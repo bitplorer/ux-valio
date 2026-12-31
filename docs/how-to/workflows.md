@@ -71,5 +71,5 @@ Password hashing stays in an example `PasswordHasher` port (stdlib
 PBKDF2, **fixed demo salt**). Production: bcrypt/argon2id, unique salt
 per row. Do not add a hasher to `ux_valio`.
 
-`PhoneNumberValidator` needs `pip install ux-valio[phonenumbers]` and
+`PhoneNumberValidator` needs the extra `phonenumbers` ([install](../tutorial.md)) and
 `region="IN"`. Identity ∩ registry in `kyc.py` still run without the extra.

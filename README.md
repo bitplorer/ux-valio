@@ -18,13 +18,15 @@ base, not a product facade.
 Python ≥ 3.14 (same floor as `ux-compose`).
 
 ```console
-pip install -e .
-pip install ux-valio[phonenumbers]   # PhoneNumberValidator
-pip install ux-valio[native]         # optional Integer/Float/String/Bytes/IntegerEnum/StringEnum/Boolean/Decimal/Date/DateTime/Uuid/IP/Path apply peer
+pip install "ux-valio @ git+https://github.com/bitplorer/ux-valio.git"
+pip install "ux-valio[phonenumbers] @ git+https://github.com/bitplorer/ux-valio.git"   # PhoneNumberValidator
 ```
 
-From a checkout the native extra is a sibling maturin wheel (`native/`),
-not a second taught import. Needs `rustc` / `cargo`:
+The packages are not on PyPI yet, so install from GitHub.
+
+The optional native peer applies Integer, Float, String, Bytes, IntegerEnum, StringEnum, Boolean, Decimal, Date, DateTime, Uuid, IP, Path.
+It is a sibling maturin wheel (`native/`), not a second taught import. It comes from a
+checkout and needs `rustc` / `cargo`:
 
 ```console
 pip install -e . && pip install -e ./native
@@ -51,7 +53,7 @@ Full hang table, TypedDict schema, named identities
 
 ## Handbook
 
-Markdown on GitHub; optional Material site (`pip install ux-valio[docs]`
+Markdown on GitHub; optional Material site (in a checkout: `pip install -e ".[docs]"`
 then `mkdocs serve`).
 
 | | |

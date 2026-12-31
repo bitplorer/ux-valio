@@ -2,7 +2,7 @@
 
 Performance map plus the optional product extra. Not a pydantic clone.
 The taught API stays ``field: T = SomeValidator(...)``. Stdlib Python is
-the default apply. ``pip install ux-valio[native]`` may bind a PyO3
+the default apply. The wheel in ``native/`` may bind a PyO3
 peer for a **closed** plan. That is not a second door (no Field, no
 Schema, no BaseModel). Cap Door B is a different stack and is **not**
 on this field path.
@@ -454,8 +454,8 @@ concern. UUID and IP closed-family HOLD stays cleared.
 ## Contract (product extra)
 
 1. Default install has **no** native extra. ``_active_units`` stays the
-   apply. ``pip install ux-valio[native]`` installs the ``ux-valio-native``
-   wheel (module ``ux_valio_native`` — not a taught import).
+   apply. ``pip install -e ./native`` in a checkout installs the
+   ``ux-valio-native`` wheel (module ``ux_valio_native`` — not a taught import).
 2. Same field default. Same ``annotation``. Same fail-closed errors.
    L1 stays ``from ux_valio import IntegerValidator, StringValidator, BytesValidator, IntegerEnumValidator, StringEnumValidator, BooleanValidator, DecimalValidator, DateValidator, DateTimeValidator, UUIDValidator``.
 3. Compile at bind, not at set. Host bind walks one family list
@@ -541,12 +541,6 @@ From a checkout (needs ``rustc`` / ``cargo``)::
 ```console
 python -m pip install -e .
 python -m pip install -e ./native
-```
-
-Published extra (when the native wheel is on the index)::
-
-```console
-pip install ux-valio[native]
 ```
 
 Without the extra, every existing test stays on the stdlib path.
