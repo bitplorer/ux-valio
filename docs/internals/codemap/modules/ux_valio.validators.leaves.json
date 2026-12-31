@@ -13,6 +13,7 @@
    "tests/test_descriptor_lifecycle.py",
    "tests/test_everyday_facades.py",
    "tests/test_falsy_defaults.py",
+   "tests/test_fill.py",
    "tests/test_generics_honesty.py",
    "tests/test_origin_table_and_hooks.py",
    "tests/test_path_fail_closed.py",
@@ -232,7 +233,7 @@
     "bases": [
      "ValidateProperty"
     ],
-    "doc": "",
+    "doc": "Refuses ``None`` and the empty text, as ``required`` of an HTML field does.",
     "kind": "class",
     "methods": {
      "__init__": {
@@ -304,6 +305,15 @@
       "signature": "(self, value: Any, annotation: Any, label: Any, mapping: Any=None, place: Any=None, attr: Any=None) -> None"
      }
     },
+    "public": false
+   },
+   "_NoValueError": {
+    "bases": [
+     "ValueError"
+    ],
+    "doc": "There is no value where one is required. ``fill`` has a sentence of its own for it.",
+    "kind": "class",
+    "methods": {},
     "public": false
    },
    "_PeelFailType": {

@@ -18,7 +18,7 @@ from typing import Any, Mapping, TypeVar
 from ux_valio.errors import ValidationErrors
 from ux_valio.validators.base import AllOf, ValidateProperty, _annotation_accepts
 from ux_valio.validators.facade import Validator
-from ux_valio.validators.leaves import _list_rules, _read_type_rules, fits_only_as_bool
+from ux_valio.validators.leaves import _NoValueError, _list_rules, _read_type_rules, fits_only_as_bool
 
 T = TypeVar("T")
 
@@ -84,6 +84,43 @@ def read_fields(form: type) -> dict[str, Any]:
     return dict(_read_fields(form))
 
 
+def read_rules(form: type) -> dict[str, dict[str, Any]]:
+    """The rules of each field that ``fill`` takes, for a page that shows them before it sends.
+
+    ``required`` (no value and an empty text are both refused), ``min_length``,
+    ``max_length``, ``min_value`` and ``max_value``, and only those that are
+    set. Other rules, and those inside ``AnyOf``, are told by ``fill`` alone.
+    """
+    read_fields(form)
+    return {f.name: _read_field_rules(f.default, f.type) for f in fields(form)}
+
+
+def _read_field_rules(field: Any, annotation: Any) -> dict[str, Any]:
+    rules = _list_all_of(field)
+    told: dict[str, Any] = {}
+    refuses_blank = not _annotation_accepts(annotation, "") or any(
+        getattr(rule, "required", None) or getattr(rule, "min_length", None) for rule in rules
+    )
+    if refuses_blank and _needs_value(field, annotation):
+        told["required"] = True
+    for name, strictest in (("min_length", max), ("max_length", min), ("min_value", max), ("max_value", min)):
+        if bounds := [bound for rule in rules if (bound := getattr(rule, name, None)) is not None]:
+            told[name] = strictest(bounds)
+    return told
+
+
+def _list_all_of(rule: Any) -> list[Any]:
+    """The validators that a value has to pass, each of them."""
+    if isinstance(rule, AllOf):
+        return [inner for item in rule.validators for inner in _list_all_of(item)]
+    return [rule]
+
+
+def _needs_value(field: Any, annotation: Any) -> bool:
+    optional = annotation is None or _annotation_accepts(annotation, None)
+    return not optional and field.default is None and field.default_factory is None
+
+
 @lru_cache(maxsize=1024)  # every fill() needs it
 def _read_fields(form: type) -> dict[str, Any]:
     if not is_form(form):
@@ -132,7 +169,7 @@ def fill(form: type[T], values: Mapping[str, Any]) -> T:
         optional = annotation is None or _annotation_accepts(annotation, None)
         if value == "" and optional:
             value = None
-        if value is None and not optional and field.default is None and field.default_factory is None:
+        if value is None and _needs_value(field, annotation):
             refused[name] = _read_message(field) or MISSING
             unread.add(name)
             continue
@@ -177,6 +214,8 @@ def _tell(where: str, field: Any, value: Any, err: Exception, filled: Any, unrea
             for error in raised:
                 _log_hook(where, error)
             return _read_message(field) or NOT_VALID
+    if any(isinstance(e, _NoValueError) for e in rules):
+        return _read_message(field) or MISSING
     return _read_message(field) or _describe(field)
 
 

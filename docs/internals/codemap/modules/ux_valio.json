@@ -237,6 +237,7 @@
    "fill",
    "is_form",
    "read_fields",
+   "read_rules",
    "wait_tasks"
   ],
   "symbols": {}

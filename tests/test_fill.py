@@ -18,6 +18,7 @@ from ux_valio import (
     FormErrors,
     IBANValidator,
     IntegerValidator,
+    RequiredValidator,
     SlugValidator,
     StringValidator,
     URLValidator,
@@ -25,6 +26,7 @@ from ux_valio import (
     fill,
     is_form,
     read_fields,
+    read_rules,
 )
 
 
@@ -458,6 +460,63 @@ def test_a_form_that_cannot_come_from_outside():
 
 def test_the_fields_and_their_types():
     assert read_fields(Joining) == {"email": str, "password": str, "again": str, "age": int, "nick": str | None, "news": bool}
+
+
+def test_the_rules_that_are_set():
+    assert read_rules(Joining) == {
+        "email": {},
+        "password": {"required": True, "min_length": 8, "max_length": 64},
+        "again": {},  # an empty text passes
+        "age": {"required": True, "min_value": 18, "max_value": 120},
+        "nick": {"max_length": 10},
+        "news": {},
+    }
+
+
+def test_the_rules_of_a_composition_are_the_strictest_that_always_hold():
+    @dataclass
+    class Mixed:
+        both: str = StringValidator(min_length=2, max_length=9) & StringValidator(min_length=0, max_length=5)
+        one: str = StringValidator(max_length=3) | StringValidator(min_length=8)
+        zero: int = IntegerValidator(min_value=0, default=1)
+        asked: str | None = RequiredValidator(True) & StringValidator()
+
+    assert read_rules(Mixed) == {
+        "both": {"required": True, "min_length": 2, "max_length": 5},
+        "one": {},
+        "zero": {"min_value": 0},
+        "asked": {},  # a hook may still give the value
+    }
+
+
+@pytest.mark.parametrize("field", [
+    lambda **more: StringValidator(required=True, max_length=9, **more),
+    lambda **more: RequiredValidator(True, **more) & StringValidator(max_length=9),
+])
+def test_a_required_text_refuses_the_empty_text_as_the_browser_does(field):
+    @dataclass
+    class Named:
+        name: str = field()
+
+        @name.pre_validate
+        def strip(self, value: str) -> str:
+            return value[1:] if value == "-" else value
+
+    @dataclass
+    class Told:
+        name: str = field(message="Tell us your name.")
+
+    assert read_rules(Named) == {"name": {"required": True, "max_length": 9}}
+    assert [refused(Named, {"name": empty}) for empty in ("", "-", None)] == [{"name": "This field is required."}] * 3
+    assert refused(Told, {"name": ""}) == {"name": "Tell us your name."}
+    assert fill(Named, {"name": " "}).name == " "
+    with pytest.raises(ValueError, match="name requires value, got ''"):
+        Named("")
+
+
+def test_the_rules_of_what_fill_does_not_take_are_refused():
+    with pytest.raises(TypeError, match="no dataclass"):
+        read_rules(dict)
 
 
 def test_message_is_kept_by_a_composition():

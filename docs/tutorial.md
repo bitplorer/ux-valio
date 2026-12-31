@@ -33,7 +33,7 @@ the field default — it is the descriptor base, not a product facade.
 
 A signup field needs a string that is present and not longer than 50
 characters. `StringValidator` stores `str`. `required=True` means
-`None` is rejected. `max_length=50` is inclusive.
+`None` and an empty text are rejected. `max_length=50` is inclusive.
 
 ```python
 from dataclasses import dataclass
@@ -63,8 +63,8 @@ the `default`. `n` has no default, so you must pass it.
 
 Three traps that look like bugs and are not:
 
-- `required=True` rejects **`None`**. An empty string `""` is still a
-  string. To reject blanks, add `min_length=1`.
+- Without `required=True` an empty text `""` is a value, and `StringValidator()`
+  takes it.
 - Assigned `0` / `False` / `""` are **not** replaced by `default`. Only
   `None` is. A seat count of `0` is a real value.
 - You do not pass `debug=True` on every field. Omitted `debug` is

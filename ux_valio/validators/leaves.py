@@ -668,7 +668,13 @@ class TypeValidator(ValidateProperty):
         self._validate_type(instance, value)
 
 
+class _NoValueError(ValueError):
+    """There is no value where one is required. ``fill`` has a sentence of its own for it."""
+
+
 class RequiredValidator(ValidateProperty):
+    """Refuses ``None`` and the empty text, as ``required`` of an HTML field does."""
+
     def __init__(self, required: bool | None = None, **kwargs: Any) -> None:
         if required is not None and not isinstance(required, bool):
             raise TypeError(
@@ -678,8 +684,8 @@ class RequiredValidator(ValidateProperty):
         super().__init__(**kwargs)
 
     def _validate_required(self, instance: Any, value: Any) -> None:
-        if getattr(self, "required", None) is True and value is None:
-            raise ValueError(f"{self.name} requires value, got {value} instead")
+        if getattr(self, "required", None) is True and (value is None or (isinstance(value, str) and not value)):
+            raise _NoValueError(f"{self.name} requires value, got {value!r} instead")
 
     def validate(self, instance: Any = None, value: Any = None) -> None:
         self._validate_required(instance, value)

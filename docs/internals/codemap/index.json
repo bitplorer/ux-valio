@@ -243,7 +243,8 @@
    "ux_valio:Validator",
    "ux_valio:fill",
    "ux_valio:is_form",
-   "ux_valio:read_fields"
+   "ux_valio:read_fields",
+   "ux_valio:read_rules"
   ]
  },
  "entry_points": {
@@ -334,7 +335,8 @@
     "ux_valio.forms:FormErrors",
     "ux_valio.forms:fill",
     "ux_valio.forms:is_form",
-    "ux_valio.forms:read_fields"
+    "ux_valio.forms:read_fields",
+    "ux_valio.forms:read_rules"
    ],
    "tests": [
     "tests/test_fill.py",
@@ -1114,6 +1116,7 @@
    "fill": "ux_valio.forms",
    "is_form": "ux_valio.forms",
    "read_fields": "ux_valio.forms",
+   "read_rules": "ux_valio.forms",
    "wait_tasks": "ux_valio.validators.async_bridge"
   }
  },

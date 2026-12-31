@@ -8,6 +8,15 @@
   ``FieldError("...")``. The text of any other error is not shown.
   ``True`` is refused where the type has ``int`` and not ``bool``.
 
+- ``read_rules(Form)`` returns the ``required``, ``min_length``,
+  ``max_length``, ``min_value`` and ``max_value`` of each field, so a page
+  can show them before it sends.
+
+- ``required=True`` refuses the empty text ``""`` too, as ``required`` of an
+  HTML field does. Before, only ``None`` was refused. ``fill`` tells the visitor
+  "This field is required." A text of spaces passes, and so does ``""`` without
+  ``required=True``.
+
 - A text over ``max_length`` or ``length`` is refused before ``pattern``
   runs on it.
 
