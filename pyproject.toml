@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ux-valio"
-version = "0.2.0"
+version = "0.3.0"
 description = "Dataclass field-default validation via descriptors. Greenfield reimplementation of valio."
 readme = "README.md"
 license = "MIT"
