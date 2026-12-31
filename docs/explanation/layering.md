@@ -18,7 +18,7 @@ forms.py           fill, FieldError, FormErrors (a dataclass from outside values
 facades/           field-default products
   typed.py         IntegerValidator, StringValidator, …
   named/           identity products, sibling domains
-native/            optional ux-valio[native] wheel (PyO3; sibling crate)
+native/            optional wheel ux-valio-native (PyO3; sibling crate)
 ```
 
 `named` does not import sibling named modules. `typed` does not import

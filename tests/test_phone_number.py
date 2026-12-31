@@ -88,7 +88,7 @@ def test_missing_engine_fails_once_at_construct(monkeypatch):
         return real_import(name, globals, locals, fromlist, level)
 
     monkeypatch.setattr(builtins, "__import__", guarded)
-    with pytest.raises(ImportError, match=r"ux-valio\[phonenumbers\]"):
+    with pytest.raises(ImportError, match="pip install phonenumbers"):
         PhoneNumberValidator(region="IN", debug=True)
 
 

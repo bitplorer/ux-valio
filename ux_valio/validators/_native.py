@@ -57,7 +57,7 @@ stay on the host. A ``BooleanValidator``, ``DecimalValidator``,
 ``DateValidator``, ``DateTimeValidator``, ``UUIDValidator``,
 ``PathValidator``, ``IPv4Validator``, ``IPv6Validator``, or
 ``IPAddressValidator`` with any extra unit stays on the host.
-Missing or failed extra → host
+Missing or failed wheel → host
 ``_active_units`` path. No import on the hot path after that
 choice. Each family keeps its own ``compile_*`` / ``apply_*`` pair.
 Not Cap Door B.

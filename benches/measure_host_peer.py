@@ -824,7 +824,7 @@ def _build_peer() -> tuple[Any | None, str | None]:
     rustc = shutil.which("rustc")
     cargo = shutil.which("cargo")
     if rustc is None or cargo is None:
-        return None, "SKIP: rustc/cargo not on PATH (native extra is local-only)"
+        return None, "SKIP: rustc/cargo not on PATH (native wheel is local-only)"
     pip = _run(
         [*_python_cmd(), "-m", "pip", "install", "-q", "maturin>=1.7,<2"],
         cwd=str(ROOT),
@@ -1240,7 +1240,7 @@ def _measure_family(
     ratio = host_per / native_per if native_per else float("inf")
     unlocked = ratio >= SWITCH_BAR
     verdict = (
-        f"PASS (native extra unlocked): host is {ratio:.2f}× native "
+        f"PASS (native wheel unlocked): host is {ratio:.2f}× native "
         f"(bar {SWITCH_BAR:.1f}×)"
         if unlocked
         else (

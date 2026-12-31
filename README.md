@@ -105,7 +105,7 @@ Optional native apply (host decides, peer applies) is mapped in
 `PathValidator()` (`pathlib.Path`; string coerce stays host;
 `path_exists` stays host)
 may compile once and apply in one FFI
-when `ux-valio[native]` is installed; stdlib Python apply is the default
+when `ux-valio-native` is installed; stdlib Python apply is the default
 without it. Measure with `python benches/measure_host_peer.py` (plan
 apply vs setattr — not a 70× product-setattr claim). Cap Door B stays
 off this path.

@@ -1,4 +1,4 @@
-//! Optional product PyO3 native module for `ux-valio[native]`.
+//! Optional product PyO3 native module for `ux-valio`.
 //!
 //! [`plan::Plan`] is one variant per family. The variant owns that
 //! family's checks: Integer / Float own [`bound::BoundUnit`] values,

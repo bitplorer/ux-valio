@@ -68,8 +68,8 @@ a parallel folder, not inside the layer they depend on.
   Uuid ``uuid.UUID`` type-door apply,
   IP string-identity apply, and
   Path ``pathlib.Path`` type-door apply).
-  Optional extra
-  ``ux-valio[native]`` (sibling crate ``native/``, module
+  Optional wheel
+  ``ux-valio-native`` (sibling crate ``native/``, module
   ``ux_valio_native``) binds closed Integer and Float bound plans,
   closed String and Bytes length plans, a closed IntegerEnum
   member-set plan, a closed StringEnum UTF-8 member-set plan, a
@@ -242,7 +242,7 @@ a parallel folder, not inside the layer they depend on.
   ``tests/test_native_peer.py``. Open
   TypeValidator / plain EnumValidator stay on the host.
   Stdlib Python apply stays the
-  default without the extra. Do not add a Schema/Field twin to get it.
+  default without the wheel. Do not add a Schema/Field twin to get it.
   Cap / cek-runtime / Cap Door B stay out of this repo. Do not claim
   the switch-test ratio as end-to-end product setattr.
 - No `asyncio.run` in `__set__`. Nested loops use the nest-safe worker

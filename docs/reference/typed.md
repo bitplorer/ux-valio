@@ -15,7 +15,7 @@ assignment** (a `date`, not the string you typed).
 | `IntegerValidator` | `int` | seats, quantity, age, reputation |
 
 `IntegerValidator(min_value=0)` is the taught field default. Optional
-`ux-valio[native]` may compile closed Integer or Float bound plans (min/max/gt/lt/eq)
+`ux-valio-native` may compile closed Integer or Float bound plans (min/max/gt/lt/eq)
 and closed String / Bytes length plans (min/max/exact), and a closed
 IntegerEnum member set when the field annotation is a concrete `IntEnum`,
 and a closed StringEnum UTF-8 member set when the field annotation is a
@@ -30,7 +30,7 @@ because it subclasses `date`),
 and a closed DateTime type door when the annotation is
 `datetime.datetime` or `datetime.datetime | str` (a plain `date`
 misses; string coerce stays host),
-once and apply in one FFI; without the extra the same units run in Python.
+once and apply in one FFI; without the wheel the same units run in Python.
 Call sites do not change. See [host / peer](../explanation/host-peer-plan.md).
 | `StringValidator` | `str` | names, slugs (without a named identity) |
 | `BooleanValidator` | `bool` | flags; `False` is kept (not replaced by default) |

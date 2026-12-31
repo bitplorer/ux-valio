@@ -144,11 +144,11 @@ No Cap Host, Cap Door B / Ops / JSON on the field path, `rule/`, Result
 type, RGB/HSL, star-import barrel, `AttributeValidator`, list/dict/set/tuple
 collection facades, `enable_async`, `cache_task`, `add_pre_set`. List
 membership is `list[T]` on the type door. Object attributes: check at the
-call site or hang `validator`. Optional `ux-valio[native]` is not a second
+call site or hang `validator`. Optional `ux-valio-native` is not a second
 door: L1 stays `IntegerValidator` / `FloatValidator` / `StringValidator` /
 `BytesValidator` / `IntegerEnumValidator` / `StringEnumValidator` /
 `BooleanValidator` / `DecimalValidator` / `DateValidator` /
-`DateTimeValidator`; the extra is compile-once + one FFI
+`DateTimeValidator`; the wheel is compile-once + one FFI
 apply for closed Integer and Float bound units (min/max/gt/lt/eq),
 closed String / Bytes length units (min/max/exact), a closed
 IntegerEnum member set (`compile_integer_enum` / `apply_integer_enum`),
