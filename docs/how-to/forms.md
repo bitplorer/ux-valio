@@ -60,6 +60,20 @@ and where, without the value.
 `err.errors` has the raised errors by field, for a log. Their texts do
 contain the values.
 
+## Show the rules before sending
+
+`read_rules` gives the rules of each field as data, for the page that has the form:
+
+```python
+read_rules(Joining)["password"]  # {"required": True, "min_length": 8}
+```
+
+The names are `required`, `min_length`, `max_length`, `min_value` and
+`max_value`, and only those that are set are there. `required` means that a
+missing value is refused; blank text is refused only by another rule, such as
+`min_length=1`. Lengths are counted by Python `len`, after the `pre_validate`
+hooks. `fill` still decides.
+
 ## Rules
 
 - A field whose type has no `None` needs a value or a default. With

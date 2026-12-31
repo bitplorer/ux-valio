@@ -21,6 +21,7 @@ public_api = [
   "ux_valio:FieldError",
   "ux_valio:FormErrors",
   "ux_valio:read_fields",
+  "ux_valio:read_rules",
   "ux_valio:is_form",
   "ux_valio:IntegerValidator",
   "ux_valio:StringValidator",
