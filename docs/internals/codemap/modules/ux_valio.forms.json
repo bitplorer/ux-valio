@@ -11,7 +11,8 @@
    "ux_valio:FormErrors",
    "ux_valio:fill",
    "ux_valio:is_form",
-   "ux_valio:read_fields"
+   "ux_valio:read_fields",
+   "ux_valio:read_rules"
   ],
   "features": [
    "fill-form"
@@ -60,7 +61,8 @@
    "T",
    "fill",
    "is_form",
-   "read_fields"
+   "read_fields",
+   "read_rules"
   ],
   "symbols": {
    "FieldError": {
@@ -111,11 +113,29 @@
     "public": false,
     "signature": "(field: Any) -> bool"
    },
+   "_list_all_of": {
+    "doc": "The validators that a value has to pass, each of them.",
+    "kind": "function",
+    "public": false,
+    "signature": "(rule: Any) -> list[Any]"
+   },
    "_log_hook": {
     "doc": "",
     "kind": "function",
     "public": false,
     "signature": "(where: str, err: BaseException) -> None"
+   },
+   "_needs_value": {
+    "doc": "",
+    "kind": "function",
+    "public": false,
+    "signature": "(field: Any, annotation: Any) -> bool"
+   },
+   "_read_field_rules": {
+    "doc": "",
+    "kind": "function",
+    "public": false,
+    "signature": "(field: Any, annotation: Any) -> dict[str, Any]"
    },
    "_read_fields": {
     "decorators": [
@@ -155,6 +175,12 @@
     "kind": "function",
     "public": true,
     "signature": "(form: type) -> dict[str, Any]"
+   },
+   "read_rules": {
+    "doc": "The rules of each field that ``fill`` takes, for a page that shows them before it sends.",
+    "kind": "function",
+    "public": true,
+    "signature": "(form: type) -> dict[str, dict[str, Any]]"
    }
   }
  }
