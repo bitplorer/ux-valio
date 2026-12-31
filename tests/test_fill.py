@@ -485,9 +485,8 @@ def test_the_rules_of_a_composition_are_the_strictest_that_always_hold():
         "both": {"required": True, "min_length": 2, "max_length": 5},
         "one": {"required": True},
         "zero": {"min_value": 0},
-        "asked": {"required": True},
+        "asked": {},  # a hook may still give the value
     }
-    assert refused(Mixed, {"both": "abc", "one": "abc"}) == {"asked": "This field is required."}
 
 
 def test_the_rules_of_what_fill_does_not_take_are_refused():

@@ -87,7 +87,7 @@ def read_fields(form: type) -> dict[str, Any]:
 def read_rules(form: type) -> dict[str, dict[str, Any]]:
     """The rules of each field that ``fill`` takes, for a page that shows them before it sends.
 
-    ``required`` (``fill`` refuses a missing value), ``min_length``,
+    ``required`` (no ``None`` in the type and no default), ``min_length``,
     ``max_length``, ``min_value`` and ``max_value``, and only those that are
     set. Other rules, and those inside ``AnyOf``, are told by ``fill`` alone.
     """
@@ -112,10 +112,8 @@ def _list_all_of(rule: Any) -> list[Any]:
 
 
 def _needs_value(field: Any, annotation: Any) -> bool:
-    if field.default is not None or field.default_factory is not None:
-        return False
     optional = annotation is None or _annotation_accepts(annotation, None)
-    return not optional or any(getattr(rule, "required", None) for rule in _list_all_of(field))
+    return not optional and field.default is None and field.default_factory is None
 
 
 @lru_cache(maxsize=1024)  # every fill() needs it

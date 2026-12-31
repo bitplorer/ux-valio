@@ -10,8 +10,7 @@
 
 - ``read_rules(Form)`` returns the ``required``, ``min_length``,
   ``max_length``, ``min_value`` and ``max_value`` of each field, so a page
-  can show them before it sends. ``fill`` says "This field is required."
-  for a missing value that only ``RequiredValidator`` refuses, too.
+  can show them before it sends.
 
 - A text over ``max_length`` or ``length`` is refused before ``pattern``
   runs on it.
