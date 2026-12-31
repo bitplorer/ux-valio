@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- ``docs/how-to/forms.md`` says that a ``PathValidator`` field takes the empty
+  text ``""`` as the current folder, also with ``required=True``.
+
 ## 0.3.0
 
 - **Breaking:** the extra ``native`` is gone, because its wheel is not published. From a
