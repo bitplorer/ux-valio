@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
 - **Breaking:** the extra ``native`` is gone, because its wheel is not published. From a
   checkout: ``pip install -e ./native``.
@@ -797,7 +797,7 @@
 - Nest-safe worker re-entry is TypeError, not a deadlock hang.
 - Rupay identity is `60` + 14 digits except Discover overlap (dead `6521`
   alternative removed).
-- `__version__` matches `pyproject.toml` (`0.2.0`).
+- `__version__` matches `pyproject.toml`.
 - Locks: Mastercard 2-series, `expire_on` calendar day, assignment weakref
   drop, findall empty-match KEEP, compose bind-once.
 
